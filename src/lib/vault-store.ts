@@ -12,8 +12,8 @@ async function writeAtomicJson(filePath: string, data: VaultRunRecord[]): Promis
     dir,
     `.${path.basename(filePath)}.tmp-${process.pid}-${Date.now()}-${Math.random().toString(16).slice(2)}`
   );
-  await fs.writeFile(tempFile, JSON.stringify(data, null, 2), "utf8");
-  await fs.rename(tempFile, filePath);
+  await fs.writeFile(/*turbopackIgnore: true*/ tempFile, JSON.stringify(data, null, 2), "utf8");
+  await fs.rename(/*turbopackIgnore: true*/ tempFile, filePath);
 }
 
 function sortNewestFirst(runs: VaultRunRecord[]): VaultRunRecord[] {
@@ -41,7 +41,7 @@ function deduplicateAndSeed(rawRuns: unknown[]): VaultRunRecord[] {
 
 export async function listVaultRunsFromStore(filePath: string = DEFAULT_VAULT_PATH): Promise<VaultRunRecord[]> {
   try {
-    const raw = await fs.readFile(filePath, "utf8");
+    const raw = await fs.readFile(/*turbopackIgnore: true*/ filePath, "utf8");
     const parsed = JSON.parse(raw);
     if (Array.isArray(parsed)) {
       return deduplicateAndSeed(parsed);
@@ -78,22 +78,5 @@ export async function clearUserRunsFromStore(filePath: string = DEFAULT_VAULT_PA
   return baseline;
 }
 
-export function mergeClientAndServerRuns(
-  serverRuns: VaultRunRecord[],
-  clientRuns: VaultRunRecord[]
-): VaultRunRecord[] {
-  const byId = new Map<string, VaultRunRecord>();
-  for (const run of serverRuns) {
-    const parsed = VaultRunRecordSchema.safeParse(run);
-    if (parsed.success) byId.set(parsed.data.id, parsed.data);
-  }
-  for (const run of clientRuns) {
-    const parsed = VaultRunRecordSchema.safeParse(run);
-    if (!parsed.success) continue;
-    const existing = byId.get(parsed.data.id);
-    if (!existing || parsed.data.provenance === "live") {
-      byId.set(parsed.data.id, parsed.data);
-    }
-  }
-  return sortNewestFirst(Array.from(byId.values()));
-}
+export { mergeClientAndServerRuns } from "@/lib/schemas";
+

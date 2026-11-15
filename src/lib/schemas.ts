@@ -68,8 +68,8 @@ export const ReppoSubnetSchema = z.object({
   status: z.string().default("ACTIVE"),
   upVoteVolume: z.number().default(0),
   downVoteVolume: z.number().default(0),
-  onboardingPublishers: z.boolean().optional(),
-  onboardingVoters: z.boolean().optional(),
+  onboardingPublishers: z.union([z.boolean(), z.string()]).nullable().optional(),
+  onboardingVoters: z.union([z.boolean(), z.string()]).nullable().optional(),
   chainId: z.number().optional(),
 });
 export type ReppoSubnet = z.infer<typeof ReppoSubnetSchema>;
@@ -308,3 +308,29 @@ export function compileMarkdownAuditReceipt(record: VaultRunRecord): string {
     .filter((line): line is string => line !== null)
     .join("\n");
 }
+
+export function mergeClientAndServerRuns(
+  serverRuns: VaultRunRecord[],
+  clientRuns: VaultRunRecord[]
+): VaultRunRecord[] {
+  const byId = new Map<string, VaultRunRecord>();
+  for (const run of serverRuns) {
+    const parsed = VaultRunRecordSchema.safeParse(run);
+    if (parsed.success) byId.set(parsed.data.id, parsed.data);
+  }
+  for (const run of clientRuns) {
+    const parsed = VaultRunRecordSchema.safeParse(run);
+    if (!parsed.success) continue;
+    const existing = byId.get(parsed.data.id);
+    if (!existing || parsed.data.provenance === "live") {
+      byId.set(parsed.data.id, parsed.data);
+    }
+  }
+  return Array.from(byId.values()).sort((a, b) => {
+    const ta = Date.parse(a.createdAt) || 0;
+    const tb = Date.parse(b.createdAt) || 0;
+    if (tb !== ta) return tb - ta;
+    return a.id.localeCompare(b.id);
+  });
+}
+
