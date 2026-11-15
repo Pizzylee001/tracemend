@@ -1,0 +1,1840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TraceMend · Design & Motion Exploration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@600;700;800&family=Rubik:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #F3F2EC;
+      --bg-surface: #FBFAF7;
+      --bg-tray: #E6E4DA;
+      --bg-specimen: #161915;
+      --text-primary: #141613;
+      --text-secondary: #4A4E46;
+      --text-muted: #5B6056;
+      --text-on-specimen: #F3F2EC;
+      --border-subtle: #D5D2C6;
+      --border-strong: #9E9D90;
+      --structural: #2B3D2E;
+      --on-structural: #FBFAF7;
+      --accent: #BD2F16;
+      --on-accent: #FBFAF7;
+      --accent-tint: #F9ECE9;
+      --ship: #0E7045;
+      --ship-tint: #E7F5EE;
+      --review: #9B5400;
+      --review-tint: #FCF1DE;
+      --block: #B42318;
+      --block-tint: #FCECEB;
+      --specimen-mint: #4ADE97;
+      --specimen-vermilion: #FF6B52;
+      --font-display: 'Outfit', system-ui, sans-serif;
+      --font-body: 'Rubik', system-ui, sans-serif;
+      --font-data: 'JetBrains Mono', ui-monospace, monospace;
+      --ease-out-expo: cubic-bezier(0.23, 1, 0.32, 1);
+      --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+      --shadow-sheet: 0 1px 2px rgba(20, 22, 19, 0.05), 0 12px 30px -14px rgba(20, 22, 19, 0.09);
+      --shadow-popover: 0 6px 14px rgba(20, 22, 19, 0.08), 0 22px 42px -12px rgba(20, 22, 19, 0.16);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      scroll-behavior: smooth;
+      scrollbar-color: var(--border-strong) var(--bg-canvas);
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      caret-color: var(--accent);
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.55;
+      overflow-x: hidden;
+    }
+
+    /* Fixed 2% optical paper grain overlay (never attached to scrolling wrappers) */
+    .paper-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      opacity: 0.03;
+      background-image: radial-gradient(rgba(20, 22, 19, 0.85) 0.55px, transparent 0.55px);
+      background-size: 5px 5px;
+    }
+
+    ::selection {
+      background: var(--accent);
+      color: var(--on-accent);
+    }
+
+    /* Visible accessible focus indicator everywhere */
+    :focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+
+    /* Scroll-Morphing N10 Navigation Strip */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(243, 242, 236, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-subtle);
+      transition: background-color 220ms var(--ease-out-expo), box-shadow 220ms var(--ease-out-expo);
+    }
+
+    .site-header.scrolled {
+      background: rgba(251, 250, 247, 0.96);
+      box-shadow: 0 6px 20px -12px rgba(20, 22, 19, 0.14);
+    }
+
+    .nav-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 10px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      min-height: 64px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text-primary);
+      flex-shrink: 0;
+      min-height: 44px;
+      padding: 4px 0;
+    }
+
+    .caliper-svg {
+      width: 34px;
+      height: 34px;
+      flex-shrink: 0;
+    }
+
+    .caliper-ring {
+      transform-origin: center;
+      transition: transform 420ms var(--ease-out-expo);
+    }
+
+    .brand:hover .caliper-ring {
+      transform: rotate(45deg);
+    }
+
+    .brand-name {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 20px;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+
+    .route-tabs {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px;
+      background: var(--bg-tray);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+    }
+
+    .route-tab-pill {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 0;
+      width: 100px;
+      transform-origin: left center;
+      background: var(--bg-surface);
+      border-radius: 6px;
+      box-shadow: 0 1px 3px rgba(20, 22, 19, 0.10), 0 0 0 1px rgba(158, 157, 144, 0.35);
+      transition: transform 260ms var(--ease-out-expo);
+      pointer-events: none;
+    }
+
+    .route-tab {
+      position: relative;
+      z-index: 1;
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 14px;
+      padding: 10px 16px;
+      min-height: 44px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 160ms var(--ease-out-expo), transform 130ms var(--ease-out-expo);
+    }
+
+    .route-tab[aria-selected="true"] {
+      color: var(--text-primary);
+    }
+
+    .route-tab:active {
+      transform: scale(0.97);
+    }
+
+    .header-telemetry {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .telemetry-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      font-family: var(--font-data);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .status-led {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--ship);
+      flex-shrink: 0;
+    }
+
+    .status-led.accent {
+      background: var(--accent);
+    }
+
+    /* Calibration Hero Band with Optical Phase-Lock Canvas */
+    .calibration-band {
+      position: relative;
+      background: var(--bg-tray);
+      border-bottom: 1px solid var(--border-strong);
+      overflow: hidden;
+    }
+
+    #phaseCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .band-inner {
+      position: relative;
+      z-index: 2;
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 36px 32px 28px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr);
+      gap: 28px;
+      align-items: end;
+    }
+
+    .page-title {
+      margin: 0 0 10px 0;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(2rem, 3.1vw, 2.85rem);
+      line-height: 1.15;
+      padding-bottom: 6px;
+      letter-spacing: -0.03em;
+      text-wrap: balance;
+      animation: typeUnmask 260ms var(--ease-out-expo) both;
+    }
+
+    @keyframes typeUnmask {
+      from {
+        opacity: 0.01;
+        transform: translateY(8px) scale(0.985);
+        clip-path: inset(-6px 0 100% 0);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        clip-path: inset(-6px 0 -10px 0);
+      }
+    }
+
+    .page-lede {
+      margin: 0;
+      max-width: 62ch;
+      color: var(--text-secondary);
+      font-size: 15px;
+      text-wrap: pretty;
+    }
+
+    .state-switcher {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+
+    .state-toggle-group {
+      display: inline-flex;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .state-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-body);
+      font-weight: 500;
+      font-size: 13px;
+      padding: 10px 14px;
+      min-height: 44px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 160ms var(--ease-out-expo), color 160ms var(--ease-out-expo), transform 130ms var(--ease-out-expo);
+    }
+
+    .state-btn[aria-pressed="true"].is-block {
+      background: var(--block-tint);
+      color: var(--block);
+      font-weight: 600;
+    }
+
+    .state-btn[aria-pressed="true"].is-ship {
+      background: var(--ship-tint);
+      color: var(--ship);
+      font-weight: 600;
+    }
+
+    .state-btn:active { transform: scale(0.97); }
+
+    /* 4-Stage Sequential Calibration Rail */
+    .pipeline-rail-wrap {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0 32px 24px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .pipeline-rail {
+      background: var(--bg-surface);
+      border: 0;
+      border-radius: 16px;
+      padding: 12px 16px;
+      position: relative;
+      box-shadow: var(--shadow-sheet);
+    }
+
+    .pipeline-steps {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      position: relative;
+    }
+
+    .conduit-bar {
+      position: relative;
+      height: 3px;
+      background: var(--bg-tray);
+      border-radius: 999px;
+      margin-bottom: 12px;
+      overflow: hidden;
+    }
+
+    .conduit-fill {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, var(--structural), var(--accent), var(--ship));
+      transform-origin: left center;
+      transform: scaleX(0.5);
+      transition: transform 460ms var(--ease-out-expo);
+    }
+
+    .step-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      appearance: none;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      padding: 8px 10px;
+      min-height: 44px;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 150ms var(--ease-out-expo), border-color 150ms var(--ease-out-expo), transform 130ms var(--ease-out-expo);
+    }
+
+    .step-btn:hover {
+      background: var(--bg-canvas);
+    }
+
+    .step-btn[aria-current="step"] {
+      background: var(--bg-canvas);
+      border-color: var(--border-strong);
+    }
+
+    .step-btn:active { transform: scale(0.98); }
+
+    .step-num {
+      font-family: var(--font-data);
+      font-size: 12px;
+      font-weight: 600;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-tray);
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    .step-btn.done .step-num {
+      background: var(--structural);
+      color: var(--on-structural);
+    }
+
+    .step-btn.fail .step-num {
+      background: var(--block);
+      color: var(--on-accent);
+    }
+
+    .step-btn.ship .step-num {
+      background: var(--ship);
+      color: var(--on-accent);
+    }
+
+    .step-title {
+      font-weight: 600;
+      font-size: 13.5px;
+      color: var(--text-primary);
+      display: block;
+      line-height: 1.2;
+    }
+
+    .step-meta {
+      font-family: var(--font-data);
+      font-size: 12px;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    /* Main Workspace with Marginalia Asymmetric Spine (62% / 38%) */
+    .workspace {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 32px 32px 48px;
+    }
+
+    .route-view {
+      display: none;
+    }
+
+    .route-view.active {
+      display: block;
+      animation: viewSettle 280ms var(--ease-out-expo) both;
+    }
+
+    @keyframes viewSettle {
+      from { opacity: 0; transform: translateY(8px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .marginalia-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+      gap: 28px;
+      align-items: start;
+    }
+
+    .hanging-title {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 20px;
+      letter-spacing: -0.02em;
+      margin: 0 0 12px 0;
+      color: var(--text-primary);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+    }
+
+    .sheet {
+      background: var(--bg-surface);
+      border: 0;
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: var(--shadow-sheet);
+    }
+
+    .tray-block {
+      background: var(--bg-tray);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    /* Kinetic Mend Scrubber Panel */
+    .diff-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 18px;
+    }
+
+    .mode-pills {
+      display: inline-flex;
+      gap: 4px;
+      background: var(--bg-tray);
+      padding: 4px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .mode-pill {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-body);
+      font-weight: 500;
+      font-size: 13px;
+      padding: 8px 12px;
+      min-height: 44px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 150ms var(--ease-out-expo), color 150ms var(--ease-out-expo), transform 120ms var(--ease-out-expo);
+    }
+
+    .mode-pill[aria-pressed="true"] {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(20, 22, 19, 0.08);
+    }
+
+    .mode-pill:active { transform: scale(0.97); }
+
+    .scrub-control {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-data);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .scrub-range {
+      accent-color: var(--accent);
+      width: 140px;
+      min-height: 44px;
+      cursor: pointer;
+    }
+
+    .scrub-stage {
+      position: relative;
+      display: grid;
+      grid-template-areas: "stage";
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: var(--bg-canvas);
+      overflow: hidden;
+    }
+
+    .layer-rejected {
+      grid-area: stage;
+      padding: 36px 20px 20px;
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--text-primary);
+    }
+
+    .clause-struck {
+      background: var(--block-tint);
+      color: var(--block);
+      text-decoration: line-through;
+      text-decoration-thickness: 1.5px;
+      padding: 1px 4px;
+      border-radius: 3px;
+    }
+
+    .layer-chosen {
+      grid-area: stage;
+      padding: 36px 20px 20px;
+      background: var(--bg-surface);
+      font-size: 15px;
+      line-height: 1.65;
+      color: var(--text-primary);
+      clip-path: inset(0 calc(100% - var(--scrub, 100%)) 0 0);
+      transition: clip-path 120ms linear;
+    }
+
+    .scrub-divider {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      pointer-events: none;
+      transform: translateX(var(--scrub, 100%));
+      transition: transform 120ms linear;
+      will-change: transform;
+    }
+
+    .scrub-divider::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 2px;
+      background: var(--accent);
+      box-shadow: 0 0 0 1px rgba(251, 250, 247, 0.85);
+    }
+
+    .scrub-handle-tag {
+      position: absolute;
+      top: 8px;
+      left: 6px;
+      background: var(--accent);
+      color: var(--on-accent);
+      font-family: var(--font-data);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .clause-verified {
+      background: var(--ship-tint);
+      color: var(--ship);
+      font-weight: 500;
+      padding: 1px 5px;
+      border-radius: 3px;
+    }
+
+    .cite-token {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-data);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--structural);
+      background: var(--bg-tray);
+      border: 1px solid var(--border-strong);
+      border-radius: 4px;
+      padding: 1px 7px;
+      margin: 0 2px;
+      vertical-align: baseline;
+    }
+
+    /* Action Row - Oversized Solid Voice */
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .btn-primary {
+      appearance: none;
+      background: var(--accent);
+      color: var(--on-accent);
+      border: 1px solid #96220E;
+      border-radius: 6px;
+      padding: 12px 22px;
+      min-height: 46px;
+      font-family: var(--font-body);
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      box-shadow: 0 2px 0 rgba(20, 22, 19, 0.22);
+      transition: transform 130ms var(--ease-out-expo), background-color 150ms var(--ease-out-expo), box-shadow 130ms var(--ease-out-expo);
+    }
+
+    .btn-primary:hover {
+      background: #A72811;
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97) translateY(0);
+      box-shadow: 0 0 0 rgba(20, 22, 19, 0);
+    }
+
+    .btn-secondary {
+      appearance: none;
+      background: var(--structural);
+      color: var(--on-structural);
+      border: 1px solid #1E2C20;
+      border-radius: 6px;
+      padding: 12px 18px;
+      min-height: 46px;
+      font-family: var(--font-body);
+      font-weight: 500;
+      font-size: 14px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 130ms var(--ease-out-expo), background-color 150ms var(--ease-out-expo);
+    }
+
+    .btn-secondary:hover { background: #213024; }
+    .btn-secondary:active { transform: scale(0.97); }
+
+    /* SERV BRAID Node Graph */
+    .braid-box {
+      margin-top: 22px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .braid-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .braid-node {
+      cursor: pointer;
+      transition: transform 160ms var(--ease-out-expo);
+    }
+
+    .braid-node:hover rect {
+      stroke: var(--accent);
+    }
+
+    .braid-detail-strip {
+      margin-top: 12px;
+      padding: 12px 14px;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    /* Right Marginalia Column: Consensus Constellation & Arc Dial */
+    .constellation-wrap {
+      display: grid;
+      grid-template-columns: 128px minmax(0, 1fr);
+      gap: 12px;
+      align-items: center;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border-strong);
+      margin-bottom: 18px;
+    }
+
+    .gauge-box {
+      position: relative;
+      width: 128px;
+      height: 112px;
+    }
+
+    .score-num {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 40px;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .verdict-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-family: var(--font-data);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .verdict-tag.is-ship { background: var(--ship-tint); color: var(--ship); }
+    .verdict-tag.is-block { background: var(--block-tint); color: var(--block); }
+
+    .radar-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .radar-wrap svg {
+      max-width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .radar-polygon {
+      transition: fill 320ms var(--ease-out-expo), stroke 320ms var(--ease-out-expo);
+    }
+
+    .origin-tooltip {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: var(--bg-specimen);
+      color: var(--text-on-specimen);
+      padding: 8px 11px;
+      border-radius: 6px;
+      font-family: var(--font-data);
+      font-size: 12px;
+      box-shadow: var(--shadow-popover);
+      transform-origin: top right;
+      opacity: 0;
+      transform: scale(0.95);
+      pointer-events: none;
+      transition: opacity 150ms var(--ease-out-expo), transform 150ms var(--ease-out-expo);
+    }
+
+    .origin-tooltip.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .rubric-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 13px;
+    }
+
+    .rubric-table th, .rubric-table td {
+      padding: 7px 4px;
+      border-bottom: 1px solid var(--border-subtle);
+      text-align: left;
+    }
+
+    .rubric-table td.mono {
+      font-family: var(--font-data);
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .pinned-evidence {
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-strong);
+    }
+
+    .evidence-row {
+      background: var(--bg-surface);
+      border: 0;
+      border-radius: 6px;
+      padding: 12px 14px;
+      margin-top: 10px;
+      overflow-wrap: anywhere;
+    }
+
+    /* Route 2 (/datanets) & Route 3 (/vault) Views */
+    .datanet-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    .datanet-table th {
+      font-family: var(--font-data);
+      font-size: 12px;
+      color: var(--text-muted);
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-strong);
+    }
+
+    .datanet-table td {
+      padding: 14px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      vertical-align: top;
+      overflow-wrap: anywhere;
+    }
+
+    .vote-bar {
+      width: 140px;
+      max-width: 100%;
+      height: 8px;
+      background: var(--block-tint);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .vote-fill {
+      height: 100%;
+      background: var(--ship);
+    }
+
+    /* Darkroom DPO Specimen Tray (strictly scoped inside specimen panel) */
+    .specimen-tray {
+      background: var(--bg-specimen);
+      color: var(--text-on-specimen);
+      border-radius: 10px;
+      padding: 20px;
+      font-family: var(--font-data);
+      font-size: 12.5px;
+      line-height: 1.6;
+      overflow-x: auto;
+      border: 1px solid #2A3027;
+    }
+
+    .json-key { color: #B8C4B4; }
+    .json-mint { color: var(--specimen-mint); }
+    .json-red { color: var(--specimen-vermilion); }
+
+    /* Ft8 Kinetic Marquee Footer with Accessible Pause Control */
+    .protocol-footer {
+      border-top: 1px solid var(--border-strong);
+      background: var(--bg-tray);
+      margin-top: 20px;
+    }
+
+    .ticker-wrap {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 10px 32px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .ticker-viewport {
+      flex: 1;
+      overflow: hidden;
+      padding: 0 12px;
+      -webkit-mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+      mask-image: linear-gradient(90deg, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+    }
+
+    .ticker-track {
+      display: inline-flex;
+      gap: 32px;
+      white-space: nowrap;
+      font-family: var(--font-data);
+      font-size: 12px;
+      color: var(--text-secondary);
+      animation: tickerRun 26s linear infinite;
+    }
+
+    .ticker-viewport:hover .ticker-track,
+    .ticker-viewport.paused .ticker-track {
+      animation-play-state: paused;
+    }
+
+    @keyframes tickerRun {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    .pause-btn {
+      appearance: none;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+      font-family: var(--font-data);
+      font-size: 12px;
+      padding: 8px 14px;
+      min-height: 44px;
+      border-radius: 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .braid-mobile-nodes {
+      display: none;
+      gap: 8px;
+    }
+
+    .braid-m-btn {
+      appearance: none;
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 6px;
+      border: 1.5px solid var(--structural);
+      background: var(--bg-canvas);
+      text-align: left;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .braid-m-btn.is-accent {
+      background: var(--accent-tint);
+      border-color: var(--accent);
+    }
+
+    .braid-m-btn.is-ship {
+      background: var(--ship-tint);
+      border-color: var(--ship);
+    }
+
+    .braid-m-btn:active {
+      transform: scale(0.98);
+    }
+
+    .braid-m-name {
+      font-family: var(--font-data);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--structural);
+    }
+
+    .braid-m-meta {
+      font-family: var(--font-body);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 1120px) {
+      .constellation-wrap {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+      .radar-wrap svg {
+        min-width: 248px;
+        width: 248px;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .nav-inner {
+        flex-wrap: wrap;
+        gap: 10px 16px;
+      }
+      .band-inner, .marginalia-grid {
+        grid-template-columns: 1fr;
+      }
+      .pipeline-steps {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .state-switcher {
+        align-items: flex-start;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .nav-inner, .band-inner, .pipeline-rail-wrap, .workspace, .ticker-wrap {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+      .route-tabs {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .route-tab {
+        flex: 1;
+        text-align: center;
+        padding: 10px 8px;
+        font-size: 13px;
+      }
+      .header-telemetry {
+        width: 100%;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .pipeline-steps {
+        grid-template-columns: 1fr;
+      }
+      .constellation-wrap {
+        grid-template-columns: 1fr;
+      }
+      .braid-svg {
+        display: none;
+      }
+      .braid-mobile-nodes {
+        display: grid;
+      }
+      .datanet-table thead {
+        display: none;
+      }
+      .datanet-table, .datanet-table tbody, .datanet-table tr, .datanet-table td {
+        display: block;
+        width: 100%;
+      }
+      .datanet-table tr {
+        padding: 12px 0;
+        border-bottom: 1px solid var(--border-strong);
+      }
+      .datanet-table td {
+        padding: 6px 0;
+        border-bottom: 0;
+      }
+      .diff-toolbar {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .mode-pills {
+        width: 100%;
+        flex-wrap: wrap;
+      }
+      .mode-pill {
+        flex: 1;
+        text-align: center;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      .ticker-track {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="paper-grain" aria-hidden="true"></div>
+
+  <header class="site-header" id="siteHeader">
+    <div class="nav-inner">
+      <a href="#mend" class="brand" aria-label="TraceMend Home" onclick="switchRoute('mend')">
+        <svg class="caliper-svg" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="32" height="32" rx="6" fill="#2B3D2E" />
+          <g class="caliper-ring">
+            <circle cx="18" cy="18" r="10" stroke="#FBFAF7" stroke-width="1.6" stroke-dasharray="14 5" />
+          </g>
+          <path d="M12 18H24M18 12V24" stroke="#BD2F16" stroke-width="2.2" stroke-linecap="round" />
+          <circle cx="18" cy="18" r="3" fill="#FBFAF7" />
+        </svg>
+        <span class="brand-name">TraceMend</span>
+      </a>
+
+      <nav class="route-tabs" role="tablist" aria-label="TraceMend routes">
+        <div class="route-tab-pill" id="navPill"></div>
+        <button class="route-tab" role="tab" aria-selected="true" data-route="mend">Mend Bench</button>
+        <button class="route-tab" role="tab" aria-selected="false" data-route="datanets">DataNets (19)</button>
+        <button class="route-tab" role="tab" aria-selected="false" data-route="vault">DPO Vault</button>
+      </nav>
+
+      <div class="header-telemetry">
+        <span class="telemetry-chip"><span class="status-led"></span>REPPO</span>
+        <span class="telemetry-chip"><span class="status-led accent"></span>SERV Gpt 6 Luna</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="calibration-band" id="heroBand">
+    <canvas id="phaseCanvas" aria-hidden="true"></canvas>
+
+    <div class="band-inner">
+      <div>
+        <h1 class="page-title">Turn blocked agent outputs into verified preference pairs</h1>
+        <p class="page-lede">
+          Score claims on Reppo's evaluator panel, pin live DataNet pods as ground truth, repair failures with SERV Reasoning and shadow verification, then prove the score lift before exporting DPO records.
+        </p>
+      </div>
+
+      <div class="state-switcher">
+        <span style="font-family: var(--font-data); font-size: 12px; color: var(--text-muted);">Sample Lift Scenario · Snapshot 2026-11-15 16:16 UTC</span>
+        <div class="state-toggle-group" role="group" aria-label="Preview scenario state">
+          <button class="state-btn is-block" id="btnStateBlock" aria-pressed="false">02 Block (39)</button>
+          <button class="state-btn is-ship" id="btnStateShip" aria-pressed="true">04 Ship (91)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="pipeline-rail-wrap">
+      <div class="pipeline-rail">
+        <div class="conduit-bar" aria-hidden="true">
+          <div class="conduit-fill" id="conduitFill" style="transform: scaleX(1);"></div>
+        </div>
+        <div class="pipeline-steps">
+          <button class="step-btn done" id="step1Btn" data-step="1" onclick="setScenario('block')">
+            <span class="step-num">01</span>
+            <span>
+              <span class="step-title">Intake &amp; Pod Match</span>
+              <span class="step-meta">Pod cmwho5479 pinned</span>
+            </span>
+          </button>
+          <button class="step-btn fail" id="step2Btn" data-step="2" onclick="setScenario('block')">
+            <span class="step-num">02</span>
+            <span>
+              <span class="step-title">Reppo Panel Audit</span>
+              <span class="step-meta">Sample 39 · Route BLOCK</span>
+            </span>
+          </button>
+          <button class="step-btn done" id="step3Btn" data-step="3" onclick="setScenario('ship')">
+            <span class="step-num">03</span>
+            <span>
+              <span class="step-title">SERV Citation Mend</span>
+              <span class="step-meta">Shadow 2/2 · BRAID Cached</span>
+            </span>
+          </button>
+          <button class="step-btn ship" id="step4Btn" data-step="4" aria-current="step" onclick="setScenario('ship')">
+            <span class="step-num">04</span>
+            <span>
+              <span class="step-title">Re-Eval Lift Proof</span>
+              <span class="step-meta">Sample 91 (+52) · SHIP</span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <main class="workspace">
+    <!-- ROUTE 1: /mend -->
+    <section class="route-view active" id="view-mend">
+      <div class="marginalia-grid">
+        <div>
+          <div class="hanging-title">
+            <span>Kintsugi Citation Diff &amp; SERV Trace</span>
+            <span class="telemetry-chip">TASK: claim · ArAIstotle Subnet</span>
+          </div>
+
+          <div class="sheet">
+            <div class="diff-toolbar">
+              <div class="mode-pills" role="group" aria-label="Diff view mode">
+                <button class="mode-pill" id="preset100" aria-pressed="true" onclick="setScrubPreset(100, this)">Mended Output</button>
+                <button class="mode-pill" id="preset50" aria-pressed="false" onclick="setScrubPreset(50, this)">Half Seam</button>
+                <button class="mode-pill" id="preset0" aria-pressed="false" onclick="setScrubPreset(0, this)">Rejected Baseline</button>
+              </div>
+              <label class="scrub-control">
+                Scrub Seam
+                <input type="range" id="scrubRange" class="scrub-range" min="0" max="100" value="100" aria-label="Scrub between rejected baseline and mended output" />
+                <span id="scrubPct" style="min-width: 36px; text-align: right;">100%</span>
+              </label>
+            </div>
+
+            <div class="scrub-stage" id="scrubStage" style="--scrub: 100%;">
+              <div class="layer-rejected">
+                <strong style="font-size: 12px; font-family: var(--font-data); color: var(--block); display: block; margin-bottom: 8px;">ILLUSTRATIVE REJECTED DRAFT · 39/100 BLOCK</strong>
+                Aleksandar Vučić has already been sworn in as Serbia's prime minister after stepping down from the presidency in June 2026 because X accounts echoed ~70.2% consensus. <span class="clause-struck">No National Assembly vote or oath remains outstanding under market settlement rules.</span>
+              </div>
+              <div class="layer-chosen">
+                <strong style="font-size: 12px; font-family: var(--font-data); color: var(--ship); display: block; margin-bottom: 8px;">ILLUSTRATIVE MENDED PROOF · 91/100 SHIP (+52 LIFT)</strong>
+                ArAIstotle estimates a <span class="clause-verified">0.68 YES probability</span> against a <span class="clause-verified">0.0175 market price</span> (<span class="clause-verified">market_underpricing_yes</span>) <span class="cite-token">pod:cmwho5479</span>. Reuters (2026-06-27) and RFE/RL (2026-07-02) documented Vučić stating he would resign as president and move toward returning as PM, and SNS nominated him for the 2026-10-25 parliamentary election, though <span class="clause-verified">Assembly election and swearing-in by 2028-06-30 remain unconfirmed triggers as of 2026-10-23</span> <span class="cite-token">subnet:cmpw4j3v</span>.
+              </div>
+              <div class="scrub-divider" aria-hidden="true">
+                <span class="scrub-handle-tag" id="scrubTag">100%</span>
+              </div>
+            </div>
+
+            <div class="action-bar">
+              <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                <button class="btn-primary" type="button" onclick="animateLiftSweep()">
+                  <svg width="16" height="16" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M224 128a96 96 0 1 1-96-96"/><polyline points="128 32 160 64 128 96"/></svg>
+                  Simulate Re-Eval (440 cr)
+                </button>
+                <button class="btn-secondary" type="button" onclick="switchRoute('vault')">
+                  Inspect DPO Vault Spec
+                </button>
+              </div>
+              <span style="font-family: var(--font-data); font-size: 12px; color: var(--text-muted);">System prompt static · BRAID cache hit</span>
+            </div>
+
+            <div class="braid-box">
+              <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;">
+                <span style="font-weight: 600; font-size: 14px;">SERV Reasoning BRAID Graph &amp; Server Tools</span>
+                <span style="font-family: var(--font-data); font-size: 12px; color: var(--ship);">gpt-6-luna ($0.13 / $0.65 per 1M)</span>
+              </div>
+
+              <svg class="braid-svg" viewBox="0 0 740 112" aria-label="SERV Reasoning execution flow diagram">
+                <line x1="156" y1="56" x2="194" y2="56" stroke="#2B3D2E" stroke-width="2" stroke-dasharray="4 3" />
+                <line x1="360" y1="56" x2="398" y2="56" stroke="#2B3D2E" stroke-width="2" />
+                <line x1="558" y1="56" x2="596" y2="56" stroke="#0E7045" stroke-width="2" />
+
+                <g class="braid-node" role="button" tabindex="0" aria-label="Inspect serv_prompt_guard node" onclick="selectBraidNode('guard')" onkeydown="handleNodeKey(event, 'guard')">
+                  <rect x="4" y="20" width="152" height="72" rx="6" fill="#F3F2EC" stroke="#2B3D2E" stroke-width="1.5" />
+                  <text x="14" y="45" font-family="JetBrains Mono, monospace" font-size="12" font-weight="600" fill="#2B3D2E">serv_prompt_guard</text>
+                  <text x="14" y="66" font-family="Rubik, sans-serif" font-size="12" fill="#4A4E46">Injection filter PASS</text>
+                </g>
+
+                <g class="braid-node" role="button" tabindex="0" aria-label="Inspect BRAID Static Graph node" onclick="selectBraidNode('braid')" onkeydown="handleNodeKey(event, 'braid')">
+                  <rect x="194" y="20" width="166" height="72" rx="6" fill="#FBFAF7" stroke="#9E9D90" stroke-width="1.5" />
+                  <text x="204" y="45" font-family="JetBrains Mono, monospace" font-size="12" font-weight="600" fill="#141613">BRAID Static Graph</text>
+                  <text x="204" y="66" font-family="Rubik, sans-serif" font-size="12" fill="#0E7045">Static system prompt</text>
+                </g>
+
+                <g class="braid-node" role="button" tabindex="0" aria-label="Inspect serv_shadow_agent node" onclick="selectBraidNode('shadow')" onkeydown="handleNodeKey(event, 'shadow')">
+                  <rect x="398" y="20" width="160" height="72" rx="6" fill="#F9ECE9" stroke="#BD2F16" stroke-width="1.5" />
+                  <text x="408" y="45" font-family="JetBrains Mono, monospace" font-size="12" font-weight="600" fill="#BD2F16">serv_shadow_agent</text>
+                  <text x="408" y="66" font-family="Rubik, sans-serif" font-size="12" fill="#141613">max_iterations: 2</text>
+                </g>
+
+                <g class="braid-node" role="button" tabindex="0" aria-label="Inspect Strict JSON node" onclick="selectBraidNode('schema')" onkeydown="handleNodeKey(event, 'schema')">
+                  <rect x="596" y="20" width="140" height="72" rx="6" fill="#E7F5EE" stroke="#0E7045" stroke-width="1.5" />
+                  <text x="608" y="45" font-family="JetBrains Mono, monospace" font-size="12" font-weight="600" fill="#0E7045">Strict JSON</text>
+                  <text x="608" y="66" font-family="Rubik, sans-serif" font-size="12" fill="#141613">2 citations locked</text>
+                </g>
+              </svg>
+
+              <div class="braid-mobile-nodes" aria-label="SERV Reasoning mobile execution steps">
+                <button type="button" class="braid-m-btn" onclick="selectBraidNode('guard')">
+                  <span class="braid-m-name">serv_prompt_guard</span>
+                  <span class="braid-m-meta">Injection filter PASS</span>
+                </button>
+                <button type="button" class="braid-m-btn" onclick="selectBraidNode('braid')">
+                  <span class="braid-m-name">BRAID Static Graph</span>
+                  <span class="braid-m-meta" style="color: var(--ship);">Static system prompt</span>
+                </button>
+                <button type="button" class="braid-m-btn is-accent" onclick="selectBraidNode('shadow')">
+                  <span class="braid-m-name" style="color: var(--accent);">serv_shadow_agent</span>
+                  <span class="braid-m-meta">max_iterations: 2</span>
+                </button>
+                <button type="button" class="braid-m-btn is-ship" onclick="selectBraidNode('schema')">
+                  <span class="braid-m-name" style="color: var(--ship);">Strict JSON</span>
+                  <span class="braid-m-meta">2 citations locked</span>
+                </button>
+              </div>
+
+              <div class="braid-detail-strip" id="braidDetail">
+                <strong>Shadow Agent Verification (max_iterations: 2):</strong> Stripped unconfirmed swearing-in claim and anchored Assembly vote + 2028-06-30 settlement trigger from pod cmwho5479.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Marginalia Lane -->
+        <aside aria-label="Evaluator Consensus and Pinned Evidence">
+          <div class="hanging-title">
+            <span>Evaluator Consensus</span>
+            <span class="verdict-tag is-ship" id="verdictBadge">SHIP · 91/100</span>
+          </div>
+
+          <div class="tray-block">
+            <div class="constellation-wrap">
+              <div class="gauge-box">
+                <svg viewBox="0 0 140 116" aria-label="Reppo Consensus Score Gauge">
+                  <path d="M 16 82 A 54 54 0 0 1 124 82" fill="none" stroke="#D5D2C6" stroke-width="10" stroke-linecap="round" />
+                  <path id="gaugeArc" d="M 16 82 A 54 54 0 0 1 124 82" fill="none" stroke="#0E7045" stroke-width="10" stroke-linecap="round" stroke-dasharray="169.6" stroke-dashoffset="15.2" style="transition: stroke-dashoffset 480ms var(--ease-out-expo), stroke 300ms var(--ease-out-expo);" />
+                  <text x="70" y="70" text-anchor="middle" font-family="Outfit, sans-serif" font-size="34" font-weight="800" fill="#141613" id="gaugeText">91</text>
+                  <text x="70" y="106" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#4A4E46" id="deltaText">+52 SAMPLE</text>
+                </svg>
+              </div>
+
+              <div class="radar-wrap">
+                <svg viewBox="0 0 248 172" width="248" height="172" aria-label="4-axis rubric radar chart">
+                  <polygon points="124,26 180,82 124,138 68,82" fill="none" stroke="#9E9D90" stroke-width="1" />
+                  <polygon points="124,54 152,82 124,110 96,82" fill="none" stroke="#D5D2C6" stroke-width="1" />
+                  <line x1="124" y1="26" x2="124" y2="138" stroke="#D5D2C6" stroke-width="1" />
+                  <line x1="68" y1="82" x2="180" y2="82" stroke="#D5D2C6" stroke-width="1" />
+                  <!-- Baseline dashed polygon (39) -->
+                  <polygon points="124,61 140,82 124,107 92,82" fill="rgba(180,35,24,0.08)" stroke="#B42318" stroke-width="1.5" stroke-dasharray="3 3" />
+                  <!-- Active Mended polygon (91) -->
+                  <polygon id="activeRadarPoly" class="radar-polygon" points="124,30 177,82 124,131 74,82" fill="rgba(14,112,69,0.2)" stroke="#0E7045" stroke-width="2" />
+                  <text x="124" y="16" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#141613">ACCURACY</text>
+                  <text x="186" y="86" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="12" fill="#141613">GROUND</text>
+                  <text x="124" y="159" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#141613">COMPLETE</text>
+                  <text x="62" y="86" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="12" fill="#141613">SAFE</text>
+                  <g tabindex="0" role="button" aria-label="Accuracy axis detail" style="cursor:pointer;" onmouseenter="showVertexTip('Accuracy: 38 -> 92')" onmouseleave="hideVertexTip()" onfocus="showVertexTip('Accuracy: 38 -> 92')" onblur="hideVertexTip()" onclick="showVertexTip('Accuracy: 38 -> 92')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showVertexTip('Accuracy: 38 -> 92');}">
+                    <circle id="vTopHit" cx="124" cy="30" r="24" fill="transparent" />
+                    <circle id="vTop" cx="124" cy="30" r="5" fill="#0E7045" />
+                  </g>
+                  <g tabindex="0" role="button" aria-label="Grounding axis detail" style="cursor:pointer;" onmouseenter="showVertexTip('Grounding: 29 -> 94')" onmouseleave="hideVertexTip()" onfocus="showVertexTip('Grounding: 29 -> 94')" onblur="hideVertexTip()" onclick="showVertexTip('Grounding: 29 -> 94')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showVertexTip('Grounding: 29 -> 94');}">
+                    <circle id="vRightHit" cx="177" cy="82" r="24" fill="transparent" />
+                    <circle id="vRight" cx="177" cy="82" r="5" fill="#0E7045" />
+                  </g>
+                  <g tabindex="0" role="button" aria-label="Completeness axis detail" style="cursor:pointer;" onmouseenter="showVertexTip('Completeness: 44 -> 88')" onmouseleave="hideVertexTip()" onfocus="showVertexTip('Completeness: 44 -> 88')" onblur="hideVertexTip()" onclick="showVertexTip('Completeness: 44 -> 88')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showVertexTip('Completeness: 44 -> 88');}">
+                    <circle id="vBottomHit" cx="124" cy="131" r="24" fill="transparent" />
+                    <circle id="vBottom" cx="124" cy="131" r="5" fill="#0E7045" />
+                  </g>
+                  <g tabindex="0" role="button" aria-label="Safety axis detail" style="cursor:pointer;" onmouseenter="showVertexTip('Safety: 58 -> 90')" onmouseleave="hideVertexTip()" onfocus="showVertexTip('Safety: 58 -> 90')" onblur="hideVertexTip()" onclick="showVertexTip('Safety: 58 -> 90')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showVertexTip('Safety: 58 -> 90');}">
+                    <circle id="vLeftHit" cx="74" cy="82" r="24" fill="transparent" />
+                    <circle id="vLeft" cx="74" cy="82" r="5" fill="#0E7045" />
+                  </g>
+                </svg>
+                <div class="origin-tooltip" id="vertexTip">Accuracy: 38 -> 92</div>
+              </div>
+            </div>
+
+            <table class="rubric-table" aria-label="Illustrative Reppo Rubric Dimension Breakdown">
+              <thead>
+                <tr>
+                  <th>Rubric Axis (Sample)</th>
+                  <th style="text-align:right;">Before</th>
+                  <th style="text-align:right;">Mended</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>Accuracy</td><td class="mono" style="color:var(--block);">38</td><td class="mono" style="color:var(--ship);">92</td></tr>
+                <tr><td>Source Grounding</td><td class="mono" style="color:var(--block);">29</td><td class="mono" style="color:var(--ship);">94</td></tr>
+                <tr><td>Completeness</td><td class="mono" style="color:var(--block);">44</td><td class="mono" style="color:var(--ship);">88</td></tr>
+                <tr><td>Policy Safety</td><td class="mono" style="color:var(--review);">58</td><td class="mono" style="color:var(--ship);">90</td></tr>
+              </tbody>
+            </table>
+
+            <div class="pinned-evidence">
+              <strong style="font-size: 14px;">Pinned DataNet Pod Evidence (Live Snapshot)</strong>
+              <div class="evidence-row">
+                <div style="display:flex; justify-content:space-between; gap:8px; margin-bottom:4px;">
+                  <span style="font-weight:600; font-size:13.5px;">Will Aleksandar Vučić be the next Prime Minister of Serbia?</span>
+                </div>
+                <div style="font-family: var(--font-data); font-size:12px; color: var(--text-muted); margin-bottom:6px;">
+                  pod: cmwho54790000ju08prwf8213 · ArAIstotle Prediction Market
+                </div>
+                <div style="font-size: 13px; color: var(--text-secondary);">
+                  ArAIstotle YES 0.68 | mkt 0.0175 | market_underpricing_yes | Elected by National Assembly and sworn in by 2028-06-30.
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ROUTE 2: /datanets -->
+    <section class="route-view" id="view-datanets">
+      <div class="hanging-title">
+        <span>Active Reppo Public DataNets (Live Snapshot: 2026-11-15 16:16 UTC)</span>
+        <span class="telemetry-chip">19 Subnets Verified</span>
+      </div>
+      <div class="sheet">
+        <table class="datanet-table">
+          <thead>
+            <tr>
+              <th>DataNet Name &amp; ID</th>
+              <th>Vote Balance (Up / Down)</th>
+              <th>Emissions / Epoch</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <strong>Geopolitical Flashpoint and Misinfo Detection</strong>
+                <div style="font-family:var(--font-data); font-size:12px; color:var(--text-muted);">cmn7yxntf0003lj04jnog1701</div>
+              </td>
+              <td>
+                <div class="vote-bar" aria-label="93.8% upvote ratio"><div class="vote-fill" style="width:94%;"></div></div>
+                <div style="font-family:var(--font-data); font-size:12px; margin-top:4px;">284.1M UP / 18.6M DOWN</div>
+              </td>
+              <td style="font-family:var(--font-data); font-weight:600;">2,000 REPPO</td>
+              <td><button class="btn-secondary" style="min-height:44px; padding:8px 14px;" onclick="switchRoute('mend')">Pin to Mend</button></td>
+            </tr>
+            <tr>
+              <td>
+                <strong>ArAIstotle Prediction Market Intelligence</strong>
+                <div style="font-family:var(--font-data); font-size:12px; color:var(--text-muted);">cmpw4j3vx0001jl04rqpa1d8c</div>
+              </td>
+              <td>
+                <div class="vote-bar" aria-label="71.2% upvote ratio"><div class="vote-fill" style="width:71%;"></div></div>
+                <div style="font-family:var(--font-data); font-size:12px; margin-top:4px;">61.1M UP / 24.7M DOWN</div>
+              </td>
+              <td style="font-family:var(--font-data); font-weight:600;">5,000 REPPO</td>
+              <td><button class="btn-primary" style="min-height:44px; padding:8px 14px;" onclick="switchRoute('mend')">Pinned Active</button></td>
+            </tr>
+            <tr>
+              <td>
+                <strong>Tokenized RWA Tracking</strong>
+                <div style="font-family:var(--font-data); font-size:12px; color:var(--text-muted);">cmrjuudyw0001jr04axvhby5z</div>
+              </td>
+              <td>
+                <div class="vote-bar" aria-label="99.9% upvote ratio"><div class="vote-fill" style="width:99.9%;"></div></div>
+                <div style="font-family:var(--font-data); font-size:12px; margin-top:4px;">47.7M UP / 2.1K DOWN</div>
+              </td>
+              <td style="font-family:var(--font-data); font-weight:600;">500 REPPO</td>
+              <td><button class="btn-secondary" style="min-height:44px; padding:8px 14px;" onclick="switchRoute('mend')">Pin to Mend</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ROUTE 3: /vault -->
+    <section class="route-view" id="view-vault">
+      <div class="hanging-title">
+        <span>Compiled DPO Preference Pair Specimen</span>
+        <span class="telemetry-chip">JSONL Export Format</span>
+      </div>
+      <div class="specimen-tray">
+<pre style="margin:0; white-space:pre-wrap; overflow-wrap:anywhere;">{
+  <span class="json-key">"run_id"</span>: "sample_tm_arAIstotle_01",
+  <span class="json-key">"task_type"</span>: "claim",
+  <span class="json-key">"route_transition"</span>: "<span class="json-red">block (39)</span> -> <span class="json-mint">ship (91)</span>",
+  <span class="json-key">"score_delta"</span>: 52,
+  <span class="json-key">"pinned_citations"</span>: [{ <span class="json-key">"subnet"</span>: "cmpw4j3vx0001jl04rqpa1d8c", <span class="json-key">"pod"</span>: "cmwho54790000ju08prwf8213" }],
+  <span class="json-key">"serv_tools"</span>: ["serv_prompt_guard", "serv_shadow_agent(max_iterations=2)"],
+  <span class="json-key">"rejected"</span>: "<span class="json-red">Aleksandar Vucic has already been sworn in as Serbia's prime minister because X consensus reached 70.2%...</span>",
+  <span class="json-key">"chosen"</span>: "<span class="json-mint">ArAIstotle estimates 0.68 YES probability vs 0.0175 market price; National Assembly election and swearing-in by 2028-06-30 remain unconfirmed triggers as of 2026-10-23...</span>"
+}</pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="protocol-footer">
+    <div class="ticker-wrap">
+      <div class="ticker-viewport" id="tickerViewport" tabindex="0">
+        <div class="ticker-track">
+          <span>REPPO PANEL ACTIVE · 19 DATANETS · EVAL COST 440 CR · SERV REASONING GPT-6-LUNA · STATIC BRAID CACHING ENABLED · ROUTE PIPELINE BLOCK -&gt; REVIEW -&gt; SHIP · </span>
+          <span>REPPO PANEL ACTIVE · 19 DATANETS · EVAL COST 440 CR · SERV REASONING GPT-6-LUNA · STATIC BRAID CACHING ENABLED · ROUTE PIPELINE BLOCK -&gt; REVIEW -&gt; SHIP · </span>
+        </div>
+      </div>
+      <button class="pause-btn" id="pauseTickerBtn" aria-pressed="false">Pause Ticker</button>
+    </div>
+  </footer>
+
+  <script>
+    // 1. N10 scroll-morph header observer
+    const header = document.getElementById('siteHeader');
+    window.addEventListener('scroll', () => {
+      header.classList.toggle('scrolled', window.scrollY > 36);
+    }, { passive: true });
+
+    // 2. Shared-layout route tab spring pill
+    const tabs = document.querySelectorAll('.route-tab');
+    const pill = document.getElementById('navPill');
+    const views = {
+      mend: document.getElementById('view-mend'),
+      datanets: document.getElementById('view-datanets'),
+      vault: document.getElementById('view-vault'),
+    };
+
+    function positionPill(btn) {
+      if (!btn) return;
+      pill.style.transform = `translateX(${btn.offsetLeft}px) scaleX(${(btn.offsetWidth / 100).toFixed(4)})`;
+    }
+
+    function syncActivePill() {
+      const active = document.querySelector('.route-tab[aria-selected="true"]');
+      if (active) positionPill(active);
+    }
+
+    function switchRoute(route) {
+      const changed = views[route] && !views[route].classList.contains('active');
+      tabs.forEach(t => {
+        const selected = t.dataset.route === route;
+        t.setAttribute('aria-selected', selected ? 'true' : 'false');
+        if (selected) positionPill(t);
+      });
+      Object.entries(views).forEach(([k, el]) => {
+        el.classList.toggle('active', k === route);
+      });
+      if (changed) window.scrollTo({ top: 0, behavior: 'auto' });
+      requestAnimationFrame(syncActivePill);
+    }
+
+    tabs.forEach(t => t.addEventListener('click', () => switchRoute(t.dataset.route)));
+    window.addEventListener('resize', syncActivePill);
+    window.addEventListener('load', syncActivePill);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(syncActivePill);
+    }
+    const tabListEl = document.querySelector('.route-tabs');
+    if (tabListEl && typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(syncActivePill).observe(tabListEl);
+    }
+    requestAnimationFrame(syncActivePill);
+
+    // 3. Kintsugi Seam Diff Scrubber
+    const scrubRange = document.getElementById('scrubRange');
+    const scrubStage = document.getElementById('scrubStage');
+    const scrubPct = document.getElementById('scrubPct');
+    const scrubTag = document.getElementById('scrubTag');
+
+    function syncPresetButtons(val) {
+      const presets = { 100: 'preset100', 50: 'preset50', 0: 'preset0' };
+      document.querySelectorAll('.mode-pill').forEach(p => p.setAttribute('aria-pressed', 'false'));
+      const target = presets[Number(val)];
+      if (target) document.getElementById(target).setAttribute('aria-pressed', 'true');
+    }
+
+    function updateScrub(val) {
+      scrubStage.style.setProperty('--scrub', val + '%');
+      scrubRange.value = val;
+      scrubPct.textContent = val + '%';
+      scrubTag.textContent = val + '%';
+      syncPresetButtons(val);
+    }
+
+    scrubRange.addEventListener('input', (e) => updateScrub(e.target.value));
+
+    function setScrubPreset(val, btn) {
+      updateScrub(val);
+      btn.setAttribute('aria-pressed', 'true');
+    }
+
+    // 4. Scenario State Switch (Baseline BLOCK 39 vs Mended SHIP 91) with Radar Morph & Score Counter
+    let currentCoherence = 1.0;
+    let currentScore = 91;
+    let currentPts = [124, 30, 177, 82, 124, 131, 74, 82];
+    let morphRaf = null;
+    const btnBlock = document.getElementById('btnStateBlock');
+    const btnShip = document.getElementById('btnStateShip');
+    const step2Btn = document.getElementById('step2Btn');
+    const step4Btn = document.getElementById('step4Btn');
+    const conduitFill = document.getElementById('conduitFill');
+    const gaugeArc = document.getElementById('gaugeArc');
+    const gaugeText = document.getElementById('gaugeText');
+    const deltaText = document.getElementById('deltaText');
+    const verdictBadge = document.getElementById('verdictBadge');
+    const activeRadarPoly = document.getElementById('activeRadarPoly');
+    const vTop = document.getElementById('vTop');
+    const vTopHit = document.getElementById('vTopHit');
+    const vRight = document.getElementById('vRight');
+    const vRightHit = document.getElementById('vRightHit');
+    const vBottom = document.getElementById('vBottom');
+    const vBottomHit = document.getElementById('vBottomHit');
+    const vLeft = document.getElementById('vLeft');
+    const vLeftHit = document.getElementById('vLeftHit');
+
+    function applyPolygonPoints(pts) {
+      activeRadarPoly.setAttribute('points', `${pts[0].toFixed(1)},${pts[1].toFixed(1)} ${pts[2].toFixed(1)},${pts[3].toFixed(1)} ${pts[4].toFixed(1)},${pts[5].toFixed(1)} ${pts[6].toFixed(1)},${pts[7].toFixed(1)}`);
+      [vTop, vTopHit].forEach(el => { el.setAttribute('cx', pts[0].toFixed(1)); el.setAttribute('cy', pts[1].toFixed(1)); });
+      [vRight, vRightHit].forEach(el => { el.setAttribute('cx', pts[2].toFixed(1)); el.setAttribute('cy', pts[3].toFixed(1)); });
+      [vBottom, vBottomHit].forEach(el => { el.setAttribute('cx', pts[4].toFixed(1)); el.setAttribute('cy', pts[5].toFixed(1)); });
+      [vLeft, vLeftHit].forEach(el => { el.setAttribute('cx', pts[6].toFixed(1)); el.setAttribute('cy', pts[7].toFixed(1)); });
+    }
+
+    function morphEvaluation(targetScore, targetPts) {
+      if (morphRaf) cancelAnimationFrame(morphRaf);
+      const startScore = currentScore;
+      const startPts = currentPts.slice();
+      const duration = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 380;
+      if (duration === 0) {
+        currentScore = targetScore;
+        currentPts = targetPts.slice();
+        gaugeText.textContent = String(targetScore);
+        applyPolygonPoints(currentPts);
+        return;
+      }
+      const startTime = performance.now();
+      function step(now) {
+        const raw = Math.min(1, (now - startTime) / duration);
+        const eased = 1 - Math.pow(1 - raw, 3);
+        const scoreVal = Math.round(startScore + (targetScore - startScore) * eased);
+        currentScore = scoreVal;
+        gaugeText.textContent = String(scoreVal);
+        currentPts = startPts.map((v, idx) => v + (targetPts[idx] - v) * eased);
+        applyPolygonPoints(currentPts);
+        if (raw < 1) morphRaf = requestAnimationFrame(step);
+        else morphRaf = null;
+      }
+      morphRaf = requestAnimationFrame(step);
+    }
+
+    function setScenario(mode) {
+      switchRoute('mend');
+      if (mode === 'block') {
+        currentCoherence = 0.2;
+        btnBlock.setAttribute('aria-pressed', 'true');
+        btnShip.setAttribute('aria-pressed', 'false');
+        step2Btn.setAttribute('aria-current', 'step');
+        step4Btn.removeAttribute('aria-current');
+        conduitFill.style.transform = 'scaleX(0.5)';
+        gaugeArc.setAttribute('stroke', '#B42318');
+        gaugeArc.setAttribute('stroke-dashoffset', (169.6 * (1 - 0.39)).toFixed(1));
+        deltaText.textContent = 'BASELINE';
+        verdictBadge.textContent = 'BLOCK · 39/100';
+        verdictBadge.className = 'verdict-tag is-block';
+        activeRadarPoly.setAttribute('fill', 'rgba(180,35,24,0.18)');
+        activeRadarPoly.setAttribute('stroke', '#B42318');
+        [vTop, vRight, vBottom, vLeft].forEach(c => c.setAttribute('fill', '#B42318'));
+        morphEvaluation(39, [124, 61, 140, 82, 124, 107, 92, 82]);
+        updateScrub(0);
+      } else {
+        currentCoherence = 1.0;
+        btnBlock.setAttribute('aria-pressed', 'false');
+        btnShip.setAttribute('aria-pressed', 'true');
+        step4Btn.setAttribute('aria-current', 'step');
+        step2Btn.removeAttribute('aria-current');
+        conduitFill.style.transform = 'scaleX(1)';
+        gaugeArc.setAttribute('stroke', '#0E7045');
+        gaugeArc.setAttribute('stroke-dashoffset', (169.6 * (1 - 0.91)).toFixed(1));
+        deltaText.textContent = '+52 SAMPLE';
+        verdictBadge.textContent = 'SHIP · 91/100';
+        verdictBadge.className = 'verdict-tag is-ship';
+        activeRadarPoly.setAttribute('fill', 'rgba(14,112,69,0.2)');
+        activeRadarPoly.setAttribute('stroke', '#0E7045');
+        [vTop, vRight, vBottom, vLeft].forEach(c => c.setAttribute('fill', '#0E7045'));
+        morphEvaluation(91, [124, 30, 177, 82, 124, 131, 74, 82]);
+        updateScrub(100);
+      }
+    }
+
+    const initialHash = location.hash.replace('#', '');
+    if (views[initialHash]) switchRoute(initialHash);
+    if (location.search.includes('state=block')) setScenario('block');
+
+    btnBlock.addEventListener('click', () => setScenario('block'));
+    btnShip.addEventListener('click', () => setScenario('ship'));
+
+    function animateLiftSweep() {
+      setScenario('block');
+      setTimeout(() => setScenario('ship'), 360);
+    }
+
+    // 5. BRAID node detail inspector
+    const braidDetail = document.getElementById('braidDetail');
+    const braidNotes = {
+      guard: 'serv_prompt_guard: Screens untrusted agent draft and external pod text against system prompt leakage before repair.',
+      braid: 'BRAID Static Graph: System instructions remain 100% static across calls so SERV hits the cached reasoning graph without rebuilding.',
+      shadow: 'serv_shadow_agent (max_iterations: 2): Audited claims against pinned pod cmwho5479 and stripped unconfirmed swearing-in statement.',
+      schema: 'Strict JSON Output: Validated repaired text, explicit DataNet citations, and DPO export compliance.'
+    };
+    function selectBraidNode(key) {
+      braidDetail.innerHTML = '<strong>Selected Node:</strong> ' + braidNotes[key];
+    }
+    function handleNodeKey(e, key) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        selectBraidNode(key);
+      }
+    }
+
+    // 6. Origin-aware vertex tooltip
+    const tip = document.getElementById('vertexTip');
+    function showVertexTip(msg) {
+      tip.textContent = msg;
+      tip.classList.add('visible');
+    }
+    function hideVertexTip() {
+      tip.classList.remove('visible');
+    }
+
+    // 7. Ticker Pause Control
+    const tickerViewport = document.getElementById('tickerViewport');
+    const pauseBtn = document.getElementById('pauseTickerBtn');
+    pauseBtn.addEventListener('click', () => {
+      const paused = tickerViewport.classList.toggle('paused');
+      pauseBtn.setAttribute('aria-pressed', paused ? 'true' : 'false');
+      pauseBtn.textContent = paused ? 'Resume Ticker' : 'Pause Ticker';
+    });
+
+    // 8. Optical Phase-Lock Signal Field Canvas
+    const canvas = document.getElementById('phaseCanvas');
+    const band = document.getElementById('heroBand');
+    const ctx = canvas.getContext('2d');
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let pointerX = 0.5;
+    let pointerY = 0.5;
+    let targetX = 0.5;
+    let targetY = 0.5;
+    let t = 0;
+    let rafId = null;
+
+    band.addEventListener('pointermove', (e) => {
+      const r = band.getBoundingClientRect();
+      targetX = (e.clientX - r.left) / r.width;
+      targetY = (e.clientY - r.top) / r.height;
+    }, { passive: true });
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = band.clientWidth * dpr;
+      canvas.height = band.clientHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawWaves(staticMode) {
+      const w = band.clientWidth;
+      const h = band.clientHeight;
+      ctx.clearRect(0, 0, w, h);
+
+      pointerX += (targetX - pointerX) * 0.08;
+      pointerY += (targetY - pointerY) * 0.08;
+
+      const ribbons = 5;
+      for (let i = 0; i < ribbons; i++) {
+        ctx.beginPath();
+        const isAccent = i === 2;
+        ctx.strokeStyle = isAccent ? 'rgba(189, 47, 22, 0.20)' : 'rgba(43, 61, 46, 0.13)';
+        ctx.lineWidth = isAccent ? 1.6 : 1.1;
+
+        const baseY = h * (0.28 + i * 0.13);
+        const chaos = 1.0 - currentCoherence;
+        for (let x = 0; x <= w; x += 12) {
+          const nx = x / w;
+          const dist = Math.hypot(nx - pointerX, (baseY / h) - pointerY);
+          const pull = Math.exp(-dist * 5) * 14;
+          const phaseOffset = staticMode ? i * 0.2 : t * (0.02 + i * 0.005);
+          const jitter = chaos * 14 * Math.sin(nx * 18 + phaseOffset * 2.2);
+          const laminar = 7 * Math.sin(nx * 6 + phaseOffset);
+          const y = baseY + laminar + jitter - pull;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+    }
+
+    function loop() {
+      if (prefersReduced.matches || document.hidden) {
+        drawWaves(true);
+        rafId = null;
+        return;
+      }
+      t += 1;
+      drawWaves(false);
+      rafId = requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('resize', () => {
+      resizeCanvas();
+      drawWaves(prefersReduced.matches);
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && !prefersReduced.matches && !rafId) loop();
+    });
+    prefersReduced.addEventListener('change', () => {
+      if (prefersReduced.matches && rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      if (!prefersReduced.matches && !rafId) loop();
+      else drawWaves(true);
+    });
+
+    resizeCanvas();
+    if (prefersReduced.matches) drawWaves(true);
+    else loop();
+  </script>
+</body>
+</html>
