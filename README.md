@@ -3,6 +3,7 @@
 Turn blocked or flagged AI agent outputs into grounded, citation-verified DPO preference pairs using Reppo DataNet evidence pods and SERV Reasoning (`Gpt 6 Luna`).
 
 [![Live App](https://img.shields.io/badge/Live%20App-tracemend.vercel.app-C88A2E?style=for-the-badge&logo=vercel&logoColor=white)](https://tracemend.vercel.app)
+[![Demo Video](https://img.shields.io/badge/Demo%20Video-YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/ETaPS_sGw-A)
 ![SERV Hackathon](https://img.shields.io/badge/SERV%20Hackathon%2002-Track%2003%20(Reppo%20%2B%20SERV)-1F2421?style=for-the-badge)
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
