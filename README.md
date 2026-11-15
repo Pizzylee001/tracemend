@@ -2,7 +2,30 @@
 
 Turn blocked or flagged AI agent outputs into grounded, citation-verified DPO preference pairs using Reppo DataNet evidence pods and SERV Reasoning (`Gpt 6 Luna`).
 
-Built for **SERV Hackathon Edition 02: Track 03 (Reppo + SERV Reasoning)**.
+[![Live App](https://img.shields.io/badge/Live%20App-tracemend.vercel.app-C88A2E?style=for-the-badge&logo=vercel&logoColor=white)](https://tracemend.vercel.app)
+![SERV Hackathon](https://img.shields.io/badge/SERV%20Hackathon%2002-Track%2003%20(Reppo%20%2B%20SERV)-1F2421?style=for-the-badge)
+
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
+![CSS](https://img.shields.io/badge/CSS-1572B6?style=for-the-badge&logo=css&logoColor=white)
+![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&logo=html5&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+![Next.js 16](https://img.shields.io/badge/Next.js%2016-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
+![React 19](https://img.shields.io/badge/React%2019-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+![Tailwind CSS v4](https://img.shields.io/badge/Tailwind%20CSS%20v4-0F172A?style=for-the-badge&logo=tailwindcss&logoColor=38BDF8)
+![Zod 4](https://img.shields.io/badge/Zod%204-3E67B1?style=for-the-badge&logo=zod&logoColor=white)
+![Vitest 4](https://img.shields.io/badge/Vitest%204-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)
+
+---
+
+## Languages & Tech Stack
+
+| Layer | Technologies | Usage |
+|---|---|---|
+| **Languages** | TypeScript `5.9`, CSS, HTML5, JavaScript | App Router pages, API route handlers, mineral paper stylesheets, design specimen, and build configs |
+| **Framework & UI** | Next.js `16.4`, React `19.2`, Tailwind CSS `v4` | Multi-route workbench (`/mend`, `/datanets`, `/vault`), server endpoints, and Canvas/SVG telemetry |
+| **Motion & Icons** | Motion `12`, GSAP `3`, Phosphor Icons | Reduced-motion-aware panel choreography and hairline iconography |
+| **Validation & Tests** | Zod `4.1`, Vitest `4.0`, ESLint `9` | Strict API schema validation, DPO compiler verification, and linting |
+| **Protocols** | Reppo DataNets & Eval API, SERV Reasoning (`Gpt 6 Luna`) | Evidence pod retrieval, evaluation polling, and citation-grounded repair |
 
 ---
 
