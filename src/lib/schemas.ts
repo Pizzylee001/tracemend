@@ -74,6 +74,20 @@ export const ReppoSubnetSchema = z.object({
 });
 export type ReppoSubnet = z.infer<typeof ReppoSubnetSchema>;
 
+export const ServGraphExecutionSchema = z.object({
+  engine: z.enum(["graph-sharding", "chat-completions-fallback", "captured-specimen"]),
+  graphId: z.string().nullable().optional(),
+  runId: z.string().nullable().optional(),
+  failureMode: z.enum(["clean_pass", "citation_gap", "factual_drift", "unsafe_claim"]).nullable().optional(),
+  shortCircuited: z.boolean().optional(),
+  repairMode: z.enum(["surgical_patch", "deep_rewrite"]).nullable().optional(),
+  serverAllowlistVerified: z.boolean().optional(),
+  droppedInvalidCitations: z.number().int().nonnegative().optional(),
+  latencyMs: z.number().nonnegative().optional(),
+  fallbackReason: z.string().nullable().optional(),
+});
+export type ServGraphExecution = z.infer<typeof ServGraphExecutionSchema>;
+
 export const EvalResultSchema = z.object({
   evalId: z.string(),
   source: z.enum(["live-reppo", "serv-prescreen", "captured-specimen"]),
@@ -106,6 +120,7 @@ export const EvalResultSchema = z.object({
   minSettleAt: z.string().nullable().optional(),
   settledAt: z.string().nullable().optional(),
   errorMessage: z.string().nullable().optional(),
+  graphExecution: ServGraphExecutionSchema.optional(),
 });
 export type EvalResult = z.infer<typeof EvalResultSchema>;
 
@@ -130,11 +145,16 @@ export const MendSegmentSchema = z.object({
 });
 export type MendSegment = z.infer<typeof MendSegmentSchema>;
 
+export const BraidNodeTypeSchema = z.enum(["script", "decision", "agent", "guard", "cache"]);
+export type BraidNodeType = z.infer<typeof BraidNodeTypeSchema>;
+
 export const BraidStepSchema = z.object({
   id: z.string(),
   label: z.string(),
   detail: z.string(),
   status: z.enum(["passed", "cached", "verified", "flagged"]),
+  nodeType: BraidNodeTypeSchema.optional(),
+  runtimeLabel: z.string().optional(),
   latencyMs: z.number().nonnegative(),
   tokens: z.number().nonnegative().optional(),
 });
@@ -152,8 +172,8 @@ export type ServStructuredOutput = z.infer<typeof ServStructuredOutputSchema>;
 
 export const ServMendResponseSchema = ServStructuredOutputSchema.extend({
   braidSteps: z.array(BraidStepSchema),
-  modelId: z.literal("gpt-6-luna"),
-  modelDisplayName: z.literal("Gpt 6 Luna"),
+  modelId: z.string().min(1),
+  modelDisplayName: z.string().min(1),
   promptCacheStatus: z.enum(["warm-hit", "primed", "bypassed"]),
   usage: z.object({
     promptTokens: z.number().nonnegative(),
@@ -161,6 +181,7 @@ export const ServMendResponseSchema = ServStructuredOutputSchema.extend({
     totalTokens: z.number().nonnegative(),
     estimatedUsd: z.number().nonnegative(),
   }),
+  graphExecution: ServGraphExecutionSchema.optional(),
 });
 export type ServMendResponse = z.infer<typeof ServMendResponseSchema>;
 
@@ -185,6 +206,8 @@ export const VaultRunRecordSchema = z.object({
   segments: z.array(MendSegmentSchema),
   reppeEvalId: z.string().optional(),
   reEvalId: z.string().optional(),
+  auditGraph: ServGraphExecutionSchema.optional(),
+  repairGraph: ServGraphExecutionSchema.optional(),
 });
 export type VaultRunRecord = z.infer<typeof VaultRunRecordSchema>;
 
@@ -249,6 +272,29 @@ export function compileDpoJsonl(records: VaultRunRecord[]): string {
           baseline: record.reppeEvalId ?? null,
           re_eval: record.reEvalId ?? null,
         },
+        serv_graphs: {
+          audit: record.auditGraph
+            ? {
+                engine: record.auditGraph.engine,
+                graph_id: record.auditGraph.graphId ?? null,
+                run_id: record.auditGraph.runId ?? null,
+                failure_mode: record.auditGraph.failureMode ?? null,
+                short_circuited: record.auditGraph.shortCircuited ?? false,
+                latency_ms: record.auditGraph.latencyMs ?? null,
+              }
+            : null,
+          repair: record.repairGraph
+            ? {
+                engine: record.repairGraph.engine,
+                graph_id: record.repairGraph.graphId ?? null,
+                run_id: record.repairGraph.runId ?? null,
+                repair_mode: record.repairGraph.repairMode ?? null,
+                allowlist_verified: record.repairGraph.serverAllowlistVerified ?? false,
+                dropped_invalid_citations: record.repairGraph.droppedInvalidCitations ?? 0,
+                latency_ms: record.repairGraph.latencyMs ?? null,
+              }
+            : null,
+        },
         created_at: record.createdAt,
       };
       return JSON.stringify(line);
@@ -268,6 +314,18 @@ export function compileMarkdownAuditReceipt(record: VaultRunRecord): string {
           .join("\n")
       : "- No external pod citations attached.";
 
+  const graphLines: string[] = [];
+  if (record.auditGraph) {
+    graphLines.push(
+      `- **Graph 1 (Audit & Triage):** \`${record.auditGraph.graphId ?? "fallback"}\` | engine: \`${record.auditGraph.engine}\` | run_id: \`${record.auditGraph.runId ?? "n/a"}\`${record.auditGraph.failureMode ? ` | failure_mode: \`${record.auditGraph.failureMode}\`` : ""}`
+    );
+  }
+  if (record.repairGraph) {
+    graphLines.push(
+      `- **Graph 2 (Repair & DPO Gate):** \`${record.repairGraph.graphId ?? "fallback"}\` | engine: \`${record.repairGraph.engine}\` | run_id: \`${record.repairGraph.runId ?? "n/a"}\`${record.repairGraph.repairMode ? ` | repair_mode: \`${record.repairGraph.repairMode}\`` : ""}`
+    );
+  }
+
   return [
     `# TraceMend Remediation Audit Receipt: ${stripEmDashes(record.title)}`,
     "",
@@ -278,6 +336,7 @@ export function compileMarkdownAuditReceipt(record: VaultRunRecord): string {
     `- **Consensus Lift:** \`${record.baselineScore}/100 -> ${record.repairedScore}/100 (${delta >= 0 ? `+${delta}` : delta} pts)\``,
     record.reppeEvalId ? `- **Reppo Baseline Eval ID:** \`${record.reppeEvalId}\`` : null,
     record.reEvalId ? `- **Reppo Re-Eval ID:** \`${record.reEvalId}\`` : null,
+    ...(graphLines.length > 0 ? ["", "## SERV Graph Sharding Provenance", "", ...graphLines] : []),
     "",
     "## Task Prompt & Context",
     "",
@@ -287,7 +346,7 @@ export function compileMarkdownAuditReceipt(record: VaultRunRecord): string {
     "",
     stripEmDashes(record.rejected),
     "",
-    "## Chosen SERV Reasoning Output (Gpt 6 Luna)",
+    "## Chosen SERV Reasoning Output",
     "",
     stripEmDashes(record.chosen),
     "",
