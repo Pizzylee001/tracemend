@@ -49,7 +49,8 @@ node scripts/smoke-graphs.mjs # Runs 1 live Graph 1 + 1 live Graph 2 call using 
 
 ## Live verification log (2026-12-14)
 
-- **Schema verification against live OpenServ Responses API:** Both `gr_2056f8418c2183f8` (Graph 1) and `gr_2ee1f57cef888c9c` (Graph 2) accepted the serialized `instructions` JSON schemas cleanly and issued live `x-openserv-request-id` receipts (`abd17de9-1ad2-4322-8920-1b7e9d2b7f12` and `2a23e7f6-af80-4724-87e6-2317e24a9291`).
-- **Balance reservation check:** On a `$0.97` balance, OpenServ's pre-run billing check returns HTTP `402` (`$1.11` estimated max for Graph 1, `$2.22` for Graph 2); TraceMend preserves the `x-openserv-request-id`, displays the exact fallback reason in `BraidTraceInspector`, and completes the run via direct `gpt-6-luna` plus `enforceServerPodAllowlist`.
-- **End-to-end specimen run:** `/api/eval` (`mode: "prescreen"`) scored Specimen 01 at `10/100` (`block`), and `/api/mend` repaired it to `99/100` (`+89` lift) with `1` allowlist-verified Reppo DataNet citation (`droppedInvalidCitations: 0`, `$0.001221` direct usage).
+- **Production Graph 1 (`gr_2056f8418c2183f8`) on `https://tracemend.vercel.app/api/eval`:** HTTP `200` (`engine: "graph-sharding"`, `Low` effort on `GPT-6-Luna`, `2833ms`, Console run ID `1003090b-6c33-41e4-bf20-7a5ed5743577`). Classified Specimen 01 as `factual_drift` (`37/100`, `block`, `shortCircuited: false`).
+- **Production Graph 2 (`gr_2ee1f57cef888c9c`) on `https://tracemend.vercel.app/api/mend`:** HTTP `200` (`engine: "graph-sharding"`, `Low` effort on `GPT-6-Luna`, `4847ms`, Console run ID `6213c884-2185-4e8a-8c46-26c2b4f5763b`). Routed to `deep_rewrite`, lifted the score from `37` to `98` (`+61` points), and passed deterministic `enforceServerPodAllowlist` (`citationsCount: 1`, `droppedInvalidCitations: 0`).
+- **CLI smoke check (`node scripts/smoke-graphs.mjs`):** Graph 1 HTTP `200` (`2429ms`, `b48f27f0-12dc-4a4a-82c7-966094c811cf`, `score: 28`, `block`) and Graph 2 HTTP `200` (`4071ms`, `2b80a529-bcae-4333-8cd6-ea979d7d24ed`, `estimated_score: 99`, `auto-ship`), both running inside the existing `<$1` OpenServ credit balance.
+
 
