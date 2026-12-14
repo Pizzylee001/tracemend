@@ -34,15 +34,19 @@ Turn blocked or flagged AI agent outputs into grounded, citation-verified DPO pr
 
 AI agents fail evaluation gates when claims cite outdated dates, unverified numbers, or missing sources. Raw evaluation APIs return a score and a critique, leaving the engineer to hunt for evidence, rewrite the draft, re-verify the lift, and format training data by hand.
 
-TraceMend closes that loop across three linked routes:
+TraceMend closes that loop across four linked routes powered by **two composed SERV Graph Sharding graphs** (`POST /v1/responses`):
 
-1. **Mend Bench (`/mend`)**: Load a failed or flagged agent draft (`answer`, `plan`, `trace`, or `artifact`), run an instant SERV Pre-Screen (`Gpt 6 Luna`) or submit directly to live Reppo Evaluation Markets (`eval.reppo.xyz`), pin verifiable Reppo DataNet pods, generate a grounded repair via SERV Reasoning (`serv_prompt_guard` + `serv_shadow_agent` + static BRAID prompt caching + strict JSON schema), scrub clause-by-clause diffs with the Kintsugi Optical Seam comparator, re-audit score lift, and save the `(rejected, chosen)` pair.
+1. **Mend Bench (`/mend`)**: Load a failed or flagged agent draft (`answer`, `plan`, `trace`, or `artifact`), run **Graph 1 (`tracemend-audit-triage`, `gr_2056f8418c2183f8`)** or submit directly to live Reppo Evaluation Markets (`eval.reppo.xyz`), pin verifiable Reppo DataNet pods, run **Graph 2 (`tracemend-repair-gate`, `gr_2ee1f57cef888c9c`)** to ground the repair with deterministic pod-allowlist enforcement, scrub clause-by-clause diffs with the Kintsugi Optical Seam comparator, inspect real `x-openserv-request-id` Console receipts, and save the `(rejected, chosen)` pair.
 2. **DataNet Evidence Registry (`/datanets`)**: Browse all 19 live Reppo public DataNets, filter by market name, token symbol, or CUID, inspect up-vote vs down-vote ratios and epoch emissions, review IPFS pod provenance, and pin records straight into `/mend`.
-3. **DPO Preference Vault (`/vault`)**: Filter verified remediation runs (`BLOCK -> AUTO-SHIP`, `REVIEW -> AUTO-SHIP`, or your own saved runs), inspect compiled OpenAI/TRL-compatible DPO JSONL records, copy records to clipboard, or download `.jsonl` datasets and Markdown audit receipts.
+3. **DPO Preference Vault (`/vault`)**: Filter verified remediation runs (`BLOCK -> AUTO-SHIP`, `REVIEW -> AUTO-SHIP`, or your own saved runs), inspect compiled OpenAI/TRL-compatible DPO JSONL records carrying dual-graph IDs and Console run IDs, copy records to clipboard, or download `.jsonl` datasets and Markdown audit receipts.
+4. **SERV Graph Sharding (`/graphs`)**: Inspect the two-graph DAG topology (`SCRIPT` $0 code, `DECISION` Jev routing, `AGENT` Gpt 6 Luna synthesis), trace `Factual Drift`, `Citation Gap`, and `Clean Pass ($0 Short-Circuit)` paths interactively, review the step contract table, and verify recorded OpenServ Console run receipts.
 
 ---
 
 ## Screenshots
+
+### SERV Graph Sharding Architecture (`/graphs`)
+![TraceMend Two-Graph SERV Sharding Desktop](docs/screenshots/graphs-desktop.png)
 
 ### Mend Bench (`/mend`)
 ![TraceMend Mend Bench Desktop](docs/screenshots/mend-desktop.png)
@@ -56,26 +60,30 @@ TraceMend closes that loop across three linked routes:
 ### DPO Preference Pair Vault (`/vault`)
 ![DPO Preference Pair Vault](docs/screenshots/vault-desktop.png)
 
-### Mobile Responsive View (`375px` with Reduced Motion)
+### Mobile Responsive Views (`375px` with Reduced Motion)
+![TraceMend Graphs Mobile View](docs/screenshots/graphs-mobile.png)
 ![TraceMend Mobile View](docs/screenshots/mend-mobile.png)
 
 ---
 
 ## Architecture & Protocol Integration
 
-### 1. Reppo DataNets & Evaluation Markets (`src/lib/reppo.ts`)
+### 1. SERV Graph Sharding: Two-Graph Pipeline (`src/lib/serv-graph.ts`)
+- **Endpoint**: `POST https://inference-api.openserv.ai/v1/responses` with JSON input encoded in `instructions` and real `x-openserv-request-id` header capture.
+- **Graph 1 (`gr_2056f8418c2183f8`, `tracemend-audit-triage`)**: Sandboxed JS (`$0`) validates intake and sanitizes Reppo pod URLs -> `Jev` decision classifies `clean_pass`, `citation_gap`, `factual_drift`, or `unsafe_claim` -> `clean_pass` short-circuits in `$0` code while flagged drafts invoke `gpt-6-luna` for criterion critiques -> sandboxed JS (`$0`) computes deterministic rubric scores, policy route, and em-dash-free JSON.
+- **Graph 2 (`gr_2ee1f57cef888c9c`, `tracemend-repair-gate`)**: Sandboxed JS (`$0`) freezes the pinned pod allowlist -> `Jev` decision routes `surgical_patch` vs `deep_rewrite` -> `gpt-6-luna` grounds broken claims strictly against pinned pods -> sandboxed JS (`$0`) enforces citation allowlists and packages DPO output.
+- **Outside-the-Graph Server Invariant (`enforceServerPodAllowlist`)**: After Graph 2 responds, TraceMend's server independently verifies every cited `podId` against live Reppo pod records and drops any invented ID before saving to `/vault`.
+- **Resilient Fallback (`src/lib/serv.ts`)**: If `SERV_GRAPH_ENABLED=0` or a graph call returns an error (such as an account balance reservation `402`), TraceMend falls back to direct `gpt-6-luna` `/v1/chat/completions` (`serv_prompt_guard` + `serv_shadow_agent`) and labels the fallback honestly in the trace inspector.
+- **Expansion Round Notes**: Full details and live smoke verification instructions live in [`docs/openserv-expansion-round.md`](docs/openserv-expansion-round.md).
+
+### 2. Reppo DataNets & Evaluation Markets (`src/lib/reppo.ts`)
 - **Public Subnets**: `GET https://reppo.ai/api/v1/public/subnets?page=1&limit=30` fetches active DataNets (`19` live subnets) with automatic normalization and captured snapshot fallback if an upstream feed is unreachable.
 - **Public Evidence Pods**: `GET https://reppo.ai/api/v1/public/pods?page=1&limit=80` retrieves recent pod records, sanitizes external links (`http:` / `https:` only), and applies server-side `subnetId` and search filtering.
 - **Live Evaluation Submit & Poll**: `POST https://eval.reppo.xyz/api/v1/agents/eval-requests/submit` and `GET https://eval.reppo.xyz/api/v1/agents/eval-requests/{evalId}` dispatch `answer`, `plan`, `trace`, or `artifact` payloads with bounded settlement windows (`10` to `1440` minutes) and surface clear UI feedback on `402` (credit balance), `409` (active pending evaluation conflict), and `PENDING` settlement states.
 
-### 2. SERV Reasoning (`src/lib/serv.ts`)
-- **Model**: Uses `gpt-6-luna` (`Gpt 6 Luna` in UI telemetry) at `https://inference-api.openserv.ai/v1/chat/completions`.
-- **Static BRAID Prompt Graph**: Keeps system prompts (`TRACEMEND_SYSTEM_PROMPT` and `TRACEMEND_PRESCREEN_SYSTEM_PROMPT`) byte-for-byte immutable so SERV Reasoning BRAID prompt caching warms across runs.
-- **Built-in Guard & Verification Tools**: Attaches `serv_prompt_guard` and `serv_shadow_agent` (`max_iterations: 2`) on repair requests alongside strict `response_format: json_schema` enforcement.
-- **Server-Only Credentials**: All calls to `eval.reppo.xyz` and `inference-api.openserv.ai` run inside Next.js Route Handlers (`src/app/api/*`). No API keys are exposed to the browser bundle.
-
 ### 3. DPO Preference Pair Persistence (`src/lib/vault-store.ts`, `src/lib/client-vault.ts`)
 - Writes validated runs to `/tmp/tracemend-vault.json` on the server (`POST /api/vault`) using atomic write-and-rename and merges them with the user's browser `localStorage` mirror (`src/lib/schemas.ts` `mergeClientAndServerRuns`) so saved runs persist even across serverless cold starts.
+- Embeds real Graph 1 & Graph 2 IDs plus `x-openserv-request-id` receipts into every exported `.jsonl` line and Markdown audit receipt.
 - Ships two real captured Reppo baseline specimens (`captured-specimen`) pre-loaded so judges can test the entire repair, diff-scrub, and DPO export workflow without spending evaluation credits first.
 
 ---
@@ -146,6 +154,9 @@ Add your keys to `.env.local` (never commit `.env.local`):
 SERV_API_KEY=serv_your_key_here
 REPPO_API_KEY=rk_your_key_here
 SERV_MODEL=gpt-6-luna
+SERV_GRAPH_ENABLED=1
+SERV_GRAPH_AUDIT_ID=gr_2056f8418c2183f8
+SERV_GRAPH_REPAIR_ID=gr_2ee1f57cef888c9c
 ```
 
 ### Run Locally & Verify
@@ -160,6 +171,9 @@ npm run lint
 
 # Build production bundle
 npm run build
+
+# Optional live Graph 1 + Graph 2 smoke check (uses SERV_API_KEY from .env.local)
+node scripts/smoke-graphs.mjs
 
 # Start development server
 npm run dev
@@ -176,4 +190,7 @@ Open [http://localhost:3000](http://localhost:3000) (automatically opens `/mend`
    - `SERV_API_KEY` (Server-side secret key)
    - `REPPO_API_KEY` (Server-side Reppo evaluation & DataNet key)
    - `SERV_MODEL` = `gpt-6-luna` (optional default)
+   - `SERV_GRAPH_ENABLED` = `1` (optional; defaults to enabled)
+   - `SERV_GRAPH_AUDIT_ID` = `gr_2056f8418c2183f8` (optional; defaults to this published Graph 1 ID)
+   - `SERV_GRAPH_REPAIR_ID` = `gr_2ee1f57cef888c9c` (optional; defaults to this published Graph 2 ID)
 3. Deploy. Serverless API routes persist custom DPO runs in `/tmp/tracemend-vault.json` per warm instance while the browser mirrors saved pairs in `localStorage` for immediate continuity.
