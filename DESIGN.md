@@ -6,6 +6,7 @@ routes:
   - /mend
   - /datanets
   - /vault
+  - /graphs
 theme:
   default: light
   modes: [light]
@@ -218,3 +219,11 @@ Every animation passes the Purpose-Gate (`08` R-19 & R-31) with explicit GPU pro
 4. **Kintsugi Seam Mend Scrubber (`CSS clip-path + WAAPI`, Before/After Inspection):** Scrubbing `0% -> 100%` drives a smooth horizontal `clip-path` wipe replacing unsupported prose with pinned `(subnetId, podId)` grounded prose, paired with subtle tactile seam highlight.
 5. **Micro-Interaction Floors (`CSS & Motion`):**
    - Primary buttons scale `0.97` on `:active` (`130ms`), secondary tabs glide a shared spring pill indicator (`stiffness: 420, damping: 34`), origin-aware tooltips pop from `scale(0.95) + opacity: 0` in `150ms` (`0ms` fast transition between adjacent tooltips), and keyboard shortcuts (`Tab`, `Escape`, arrow navigation) execute instantaneously at `0ms`.
+
+## 10. Expansion Round Extension: `/graphs` & Dual-Graph Sharding Inspector
+
+- **4th Real Route (`/graphs`):** Extends `OpticalHeader` to four linked routes (`/mend`, `/datanets`, `/vault`, `/graphs`) while preserving TraceMend's exact mineral rag-paper palette, `Outfit + Rubik + JetBrains Mono` typography, and `8 / 4` asymmetric marginalia architecture.
+- **Darkroom Carbon Dual-Graph Schematic Plate (`#161915`):** Renders Graph 1 (`TraceMend Audit & Triage Shard`, `gr_2056f8418c2183f8`) chained into Graph 2 (`TraceMend Grounded Repair & DPO Gate Shard`, `gr_2ee1f57cef888c9c`) with shape-plus-color node encodings (`SCRIPT` square, `DECISION` diamond, `AGENT` capsule), interactive scenario path tracer (`Factual Drift`, `Citation Gap`, `Clean Pass $0 Short-Circuit`), and a live `stroke-dashoffset` conduit trace (`prefers-reduced-motion` static fallback).
+- **Accessible Step Contract Table & Console Run Ledger:** Pairs the SVG schematic with a full-width semantic step contract table (collapsing to stacked key-value cards below `768px`) and a live run receipt table fed from persisted `/vault` runs carrying real `x-openserv-request-id` values.
+- **Upgraded `BraidTraceInspector` on `/mend`:** Surfaces real `engine` provenance (`graph-sharding` vs `chat-completions-fallback`), exact `gr_...` graph ID, verifiable `x-openserv-request-id`, routed branch (`clean_pass` / `surgical_patch` / `deep_rewrite`), and server-side pod allowlist verification status.
+
