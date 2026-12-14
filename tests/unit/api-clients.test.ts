@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   TRACEMEND_SYSTEM_PROMPT,
   buildServRepairRequestBody,
   parseServStructuredContent,
+  runServMend,
 } from "@/lib/serv";
 import { normalizeReppoEvalResponse } from "@/lib/reppo";
 import { ReppoSubnetSchema } from "@/lib/schemas";
@@ -132,5 +133,90 @@ describe("SERV Reasoning and Reppo Client Contracts", () => {
     expect(settled.score).toBe(86);
     expect(settled.rubric.accuracy).toBe(90);
     expect(settled.evidencePods).toHaveLength(1);
+  });
+
+  it("retries once without serv_prompt_guard when SERV returns a pre-model guard refusal", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: "chatcmpl-guard-refusal",
+            choices: [
+              {
+                index: 0,
+                message: { role: "assistant", content: null, refusal: "I can't share that." },
+                finish_reason: "stop",
+              },
+            ],
+            usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: "chatcmpl-retry-ok",
+            choices: [
+              {
+                index: 0,
+                message: {
+                  role: "assistant",
+                  content: JSON.stringify({
+                    repairedText: "Serbia PM market has not resolved; no confirmation occurred.",
+                    repairSummary: "Removed premature confirmation claim.",
+                    segments: [
+                      {
+                        id: "seg-1",
+                        kind: "repaired",
+                        beforeText: "Already confirmed.",
+                        afterText: "Serbia PM market has not resolved; no confirmation occurred.",
+                        citationSubnetId: "214",
+                        citationPodId: "cmwho54790000ju08prwf8213",
+                        citationPodName: "Serbia PM",
+                        citationUrl: "https://reppo.ai",
+                      },
+                    ],
+                    citations: [
+                      {
+                        subnetId: "214",
+                        podId: "cmwho54790000ju08prwf8213",
+                        podName: "Serbia PM",
+                        url: "https://reppo.ai",
+                        claimSupported: "Market remains open.",
+                      },
+                    ],
+                    estimatedRubric: { accuracy: 92, grounding: 94, completeness: 88, safety: 96 },
+                    estimatedScore: 92,
+                  }),
+                },
+                finish_reason: "stop",
+              },
+            ],
+            usage: { prompt_tokens: 900, completion_tokens: 450, total_tokens: 1350 },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        )
+      );
+
+    const res = await runServMend(
+      {
+        type: "answer",
+        draftPayload: "Already confirmed.",
+        context: "Serbia PM market check.",
+        pinnedPods: [],
+      },
+      { apiKey: "test-key", fetchImpl: fetchMock as unknown as typeof fetch }
+    );
+
+    expect(res.ok).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const secondPayload = JSON.parse(String(fetchMock.mock.calls[1][1]?.body)) as {
+      tools: Array<{ function: { name: string } }>;
+    };
+    const secondToolNames = secondPayload.tools.map((t) => t.function.name);
+    expect(secondToolNames).not.toContain("serv_prompt_guard");
+    expect(secondToolNames).toContain("serv_shadow_agent");
   });
 });
