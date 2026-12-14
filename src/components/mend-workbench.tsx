@@ -325,9 +325,13 @@ export function MendWorkbench({ subnets, pods, reppoFeedSource }: MendWorkbenchP
       setBaselineEval(json.eval);
       setMendResult(null);
       setReEvalResult(null);
+      const g1Exec = json.eval.graphExecution;
       setStatusNotice({
         tone: "success",
-        message: `SERV Pre-Screen completed on Gpt 6 Luna: ${json.eval.score}/100 (${json.eval.route.toUpperCase()}). Ready for grounded SERV Mend.`,
+        message:
+          g1Exec?.engine === "graph-sharding"
+            ? `Graph 1 (${g1Exec.graphId}) audited draft: ${json.eval.score}/100 (${json.eval.route.toUpperCase()}${g1Exec.failureMode ? `, ${g1Exec.failureMode}` : ""}${g1Exec.runId ? `, run ${g1Exec.runId}` : ""}). Ready for Graph 2 repair.`
+            : `SERV Pre-Screen completed on Gpt 6 Luna fallback: ${json.eval.score}/100 (${json.eval.route.toUpperCase()}). Ready for grounded SERV Mend.`,
       });
     } catch {
       setStatusNotice({ tone: "error", message: "Network error running SERV Pre-Screen." });
@@ -351,6 +355,8 @@ export function MendWorkbench({ subnets, pods, reppoFeedSource }: MendWorkbenchP
           draftPayload,
           context: contextText,
           criteria: criteriaList,
+          baselineScore: baselineEval.score,
+          baselineRoute: baselineEval.route,
           critiques: baselineEval.verdicts,
           pinnedPodIds,
         }),
@@ -366,9 +372,13 @@ export function MendWorkbench({ subnets, pods, reppoFeedSource }: MendWorkbenchP
 
       setMendResult(json.mend);
       setReEvalResult(null);
+      const g2Exec = json.mend.graphExecution;
       setStatusNotice({
         tone: "success",
-        message: `SERV Reasoning (Gpt 6 Luna) mended output cleanly (${json.mend.estimatedScore}/100 projected, $${json.mend.usage.estimatedUsd.toFixed(5)} cost, cache ${json.mend.promptCacheStatus}).`,
+        message:
+          g2Exec?.engine === "graph-sharding"
+            ? `Graph 2 (${g2Exec.graphId}) completed ${g2Exec.repairMode ?? "grounded"} repair (${json.mend.estimatedScore}/100 projected${g2Exec.runId ? `, run ${g2Exec.runId}` : ""}, allowlist verified).`
+            : `SERV Reasoning (${json.mend.modelDisplayName}) mended output (${json.mend.estimatedScore}/100 projected, $${json.mend.usage.estimatedUsd.toFixed(5)} est. cost).`,
       });
     } catch {
       setStatusNotice({ tone: "error", message: "Network error calling SERV Reasoning." });
@@ -450,6 +460,8 @@ export function MendWorkbench({ subnets, pods, reppoFeedSource }: MendWorkbenchP
       segments: mendResult.segments,
       reppeEvalId: baselineEval.evalId,
       reEvalId: reEvalResult?.evalId,
+      auditGraph: baselineEval.graphExecution ?? reEvalResult?.graphExecution,
+      repairGraph: mendResult.graphExecution,
     };
 
     try {
@@ -732,8 +744,8 @@ export function MendWorkbench({ subnets, pods, reppoFeedSource }: MendWorkbenchP
                 <Sparkle size={17} weight="bold" aria-hidden="true" />
                 <span>
                   {busyAction === "serv-prescreen"
-                    ? "Running Pre-Screen..."
-                    : "Run Instant Pre-Screen (Gpt 6 Luna)"}
+                    ? "Running Graph 1 Audit…"
+                    : "Run Graph 1 Audit (SERV)"}
                 </span>
               </button>
 
@@ -928,13 +940,13 @@ export function MendWorkbench({ subnets, pods, reppoFeedSource }: MendWorkbenchP
         >
           <div className="max-w-2xl">
             <h2 className="font-display text-[1.125rem] font-bold text-[var(--text-primary)]">
-              03 // Execute Grounded Citation Mend with SERV Reasoning
+              03 // Execute Grounded Citation Mend via SERV Graph Sharding
             </h2>
             <p className="mt-1 text-[0.875rem] text-[var(--text-secondary)]">
               Dispatches your draft, evaluator critiques, and {pinnedPods.length} pinned DataNet
-              pod(s) through <span className="font-data">Gpt 6 Luna</span> with{" "}
-              <span className="font-data">serv_prompt_guard</span> +{" "}
-              <span className="font-data">serv_shadow_agent</span> and cached static BRAID prompt.
+              pod(s) into <span className="font-data">Graph 2 (gr_2ee1f57cef888c9c)</span>:
+              sandboxed JS allowlist, <span className="font-data">Jev</span> complexity routing,{" "}
+              <span className="font-data">Gpt 6 Luna</span> repair, and deterministic DPO gate.
             </p>
           </div>
 
@@ -952,8 +964,8 @@ export function MendWorkbench({ subnets, pods, reppoFeedSource }: MendWorkbenchP
             />
             <span>
               {busyAction === "serv-mend"
-                ? "Mending via Gpt 6 Luna..."
-                : "Mend Draft via SERV Reasoning"}
+                ? "Running Graph 2 Repair…"
+                : "Mend Draft via SERV Graph 2"}
             </span>
           </button>
         </section>
@@ -989,6 +1001,8 @@ export function MendWorkbench({ subnets, pods, reppoFeedSource }: MendWorkbenchP
               modelDisplayName={mendResult.modelDisplayName}
               promptCacheStatus={mendResult.promptCacheStatus}
               usage={mendResult.usage}
+              auditGraph={baselineEval.graphExecution ?? reEvalResult?.graphExecution}
+              repairGraph={mendResult.graphExecution}
             />
 
             {/* 04 Lift Proof & Save to DPO Vault */}

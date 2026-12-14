@@ -14,9 +14,9 @@ export function ProtocolFooter({ datanetCount = 19, podCount = 60 }: ProtocolFoo
   const items = [
     `REPPO DATANETS LIVE: ${datanetCount} ACTIVE MARKETS`,
     `INDEXED POD EVIDENCE: ${podCount} VERIFIABLE RECORDS`,
-    "SERV REASONING ENGINE: Gpt 6 Luna (BRAID GRAPH CACHE)",
-    "SERV TOOLS ACTIVE: serv_prompt_guard + serv_shadow_agent",
-    "DPO COMPILER: SCHEMA VALIDATED JSONL + MARKDOWN RECEIPT",
+    "SERV GRAPH 1 (AUDIT): gr_2056f8418c2183f8 (SCRIPT + JEV + GPT-6-LUNA)",
+    "SERV GRAPH 2 (REPAIR): gr_2ee1f57cef888c9c (ALLOWLIST + DPO GATE)",
+    "ENDPOINT: POST /v1/responses + SERVER POD ALLOWLIST VERIFIER",
   ];
 
   return (

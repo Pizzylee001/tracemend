@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion } from "motion/react";
-import { Compass, Database, Vault } from "@phosphor-icons/react";
+import { Compass, Database, Graph, Vault } from "@phosphor-icons/react";
 
 const NAV_ITEMS = [
   { href: "/mend", label: "Mend Bench", icon: Compass },
   { href: "/datanets", label: "DataNets", icon: Database },
   { href: "/vault", label: "DPO Vault", icon: Vault },
+  { href: "/graphs", label: "Graphs", icon: Graph },
 ] as const;
 
 export function OpticalHeader() {
@@ -47,7 +48,7 @@ export function OpticalHeader() {
             aria-hidden="true"
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[7px] bg-[var(--structural)] text-[var(--on-structural)] shadow-xs"
           >
-            <svg viewBox="0 0 36 36" className="h-6 w-6" fill="none">
+            <svg viewBox="0 0 36 36" width="24" height="24" className="h-6 w-6" fill="none">
               <path
                 d="M9 25V11L18 20L27 11V25"
                 stroke="#F3F2EC"
@@ -65,7 +66,7 @@ export function OpticalHeader() {
 
         <nav
           aria-label="Primary TraceMend routes"
-          className="flex flex-wrap items-center gap-2 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-tray)] p-1"
+          className="flex flex-wrap items-center gap-1.5 rounded-[8px] border border-[var(--border-subtle)] bg-[var(--bg-tray)] p-1"
         >
           {NAV_ITEMS.map((item) => {
             const active = pathname === item.href || (item.href === "/mend" && pathname === "/");
@@ -75,7 +76,7 @@ export function OpticalHeader() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className="relative inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3.5 text-[0.875rem] font-medium no-underline transition-colors duration-150"
+                className="relative inline-flex min-h-[44px] items-center gap-2 rounded-[6px] px-3 text-[0.875rem] font-medium no-underline transition-colors duration-150"
                 style={{
                   color: active ? "var(--on-structural)" : "var(--text-secondary)",
                 }}
@@ -102,19 +103,16 @@ export function OpticalHeader() {
 
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-data inline-flex min-h-[34px] items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-[0.75rem] font-medium tracking-[0.02em] text-[var(--text-primary)]">
-            <span
-              aria-hidden="true"
-              className="h-2 w-2 rounded-full bg-[var(--ship)]"
-            />
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--ship)]" />
             REPPO
           </span>
-          <span className="font-data inline-flex min-h-[34px] items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-[0.75rem] font-medium tracking-[0.02em] text-[var(--text-primary)]">
-            <span
-              aria-hidden="true"
-              className="h-2 w-2 rounded-full bg-[var(--accent)]"
-            />
-            SERV Gpt 6 Luna
-          </span>
+          <Link
+            href="/graphs"
+            className="font-data inline-flex min-h-[34px] items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-[0.75rem] font-medium tracking-[0.02em] text-[var(--text-primary)] no-underline transition-colors duration-150 hover:border-[var(--border-strong)]"
+          >
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--accent)]" />
+            SERV V3 SHARDING
+          </Link>
         </div>
       </div>
     </header>

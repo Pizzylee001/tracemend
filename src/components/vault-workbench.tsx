@@ -271,8 +271,30 @@ export function VaultWorkbench({ initialRuns }: VaultWorkbenchProps) {
                         Score: {run.baselineScore} -&gt; {run.repairedScore} (+{delta} pts)
                       </span>
                       <span>Citations: {run.citations.length}</span>
-                      <span>{new Date(run.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
+                      <span>
+                        {new Date(run.createdAt).toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                        })}
+                      </span>
                     </div>
+                    {(run.auditGraph || run.repairGraph) && (
+                      <div className="font-data mt-2 flex flex-wrap items-center gap-2 text-[0.75rem]">
+                        {run.auditGraph?.graphId && (
+                          <span className="rounded-[4px] bg-[var(--bg-tray)] px-2 py-0.5 text-[var(--structural)]">
+                            G1: {run.auditGraph.graphId}
+                            {run.auditGraph.runId ? ` (${run.auditGraph.runId.slice(0, 10)})` : ""}
+                          </span>
+                        )}
+                        {run.repairGraph?.graphId && (
+                          <span className="rounded-[4px] bg-[var(--ship-tint)] px-2 py-0.5 text-[var(--ship)]">
+                            G2: {run.repairGraph.graphId}
+                            {run.repairGraph.repairMode ? ` · ${run.repairGraph.repairMode}` : ""}
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
