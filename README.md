@@ -1,10 +1,11 @@
 # TraceMend
 
-Turn blocked or flagged AI agent outputs into grounded, citation-verified DPO preference pairs using Reppo DataNet evidence pods and SERV Reasoning (`Gpt 6 Luna`).
+Turn blocked or flagged AI agent outputs into grounded, citation-verified DPO preference pairs using Reppo DataNet evidence pods and two chained SERV Graph Sharding workflows (`POST /v1/responses`).
 
 [![Live App](https://img.shields.io/badge/Live%20App-tracemend.vercel.app-C88A2E?style=for-the-badge&logo=vercel&logoColor=white)](https://tracemend.vercel.app)
+[![Graphs Inspector](https://img.shields.io/badge/Graphs%20Inspector-%2Fgraphs-2B3D2E?style=for-the-badge)](https://tracemend.vercel.app/graphs)
 [![Demo Video](https://img.shields.io/badge/Demo%20Video-YouTube-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/ETaPS_sGw-A)
-![SERV Hackathon](https://img.shields.io/badge/SERV%20Hackathon%2002-Track%2003%20(Reppo%20%2B%20SERV)-1F2421?style=for-the-badge)
+![SERV Hackathon](https://img.shields.io/badge/SERV%20Hackathon%2002-Expansion%20Round%20(Graph%20Sharding)-BD2F16?style=for-the-badge)
 
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 ![CSS](https://img.shields.io/badge/CSS-1572B6?style=for-the-badge&logo=css&logoColor=white)
@@ -23,10 +24,10 @@ Turn blocked or flagged AI agent outputs into grounded, citation-verified DPO pr
 | Layer | Technologies | Usage |
 |---|---|---|
 | **Languages** | TypeScript `5.9`, CSS, HTML5, JavaScript | App Router pages, API route handlers, mineral paper stylesheets, design specimen, and build configs |
-| **Framework & UI** | Next.js `16.4`, React `19.2`, Tailwind CSS `v4` | Multi-route workbench (`/mend`, `/datanets`, `/vault`), server endpoints, and Canvas/SVG telemetry |
-| **Motion & Icons** | Motion `12`, GSAP `3`, Phosphor Icons | Reduced-motion-aware panel choreography and hairline iconography |
-| **Validation & Tests** | Zod `4.1`, Vitest `4.0`, ESLint `9` | Strict API schema validation, DPO compiler verification, and linting |
-| **Protocols** | Reppo DataNets & Eval API, SERV Reasoning (`Gpt 6 Luna`) | Evidence pod retrieval, evaluation polling, and citation-grounded repair |
+| **Framework & UI** | Next.js `16.4`, React `19.2`, Tailwind CSS `v4` | Four-route workbench (`/mend`, `/datanets`, `/vault`, `/graphs`), server endpoints, and Canvas/SVG telemetry |
+| **Motion & Icons** | Motion `12`, GSAP `3`, Phosphor Icons | Reduced-motion-aware panel choreography, conduit trace animation, and hairline iconography |
+| **Validation & Tests** | Zod `4.1`, Vitest `4.1`, ESLint `9` | Strict API schema validation, Graph Sharding client tests (21 tests across 4 suites), and linting |
+| **Protocols** | OpenServ Graph Sharding (`POST /v1/responses`), SERV Reasoning (`GPT-6-Luna`), Reppo DataNets & Eval API | Two-graph `SCRIPT` / `DECISION` (`Jev`) / `AGENT` orchestration, pod allowlist enforcement, and evidence retrieval |
 
 ---
 
@@ -70,11 +71,11 @@ TraceMend closes that loop across four linked routes powered by **two composed S
 
 ### 1. SERV Graph Sharding: Two-Graph Pipeline (`src/lib/serv-graph.ts`)
 - **Endpoint**: `POST https://inference-api.openserv.ai/v1/responses` with JSON input encoded in `instructions` and real `x-openserv-request-id` header capture.
-- **Graph 1 (`gr_2056f8418c2183f8`, `tracemend-audit-triage`)**: Sandboxed JS (`$0`) validates intake and sanitizes Reppo pod URLs -> `Jev` decision classifies `clean_pass`, `citation_gap`, `factual_drift`, or `unsafe_claim` -> `clean_pass` short-circuits in `$0` code while flagged drafts invoke `gpt-6-luna` for criterion critiques -> sandboxed JS (`$0`) computes deterministic rubric scores, policy route, and em-dash-free JSON.
-- **Graph 2 (`gr_2ee1f57cef888c9c`, `tracemend-repair-gate`)**: Sandboxed JS (`$0`) freezes the pinned pod allowlist -> `Jev` decision routes `surgical_patch` vs `deep_rewrite` -> `gpt-6-luna` grounds broken claims strictly against pinned pods -> sandboxed JS (`$0`) enforces citation allowlists and packages DPO output.
-- **Outside-the-Graph Server Invariant (`enforceServerPodAllowlist`)**: After Graph 2 responds, TraceMend's server independently verifies every cited `podId` against live Reppo pod records and drops any invented ID before saving to `/vault`.
-- **Resilient Fallback (`src/lib/serv.ts`)**: If `SERV_GRAPH_ENABLED=0` or a graph call returns an error (such as an account balance reservation `402`), TraceMend falls back to direct `gpt-6-luna` `/v1/chat/completions` (`serv_prompt_guard` + `serv_shadow_agent`) and labels the fallback honestly in the trace inspector.
-- **Expansion Round Notes**: Full details and live smoke verification instructions live in [`docs/openserv-expansion-round.md`](docs/openserv-expansion-round.md).
+- **Graph 1 (`gr_2056f8418c2183f8`, `tracemend-audit-triage`)**: Sandboxed JS (`$0`) validates intake and sanitizes Reppo pod URLs -> `Jev` decision classifies `clean_pass`, `citation_gap`, `factual_drift`, or `unsafe_claim` -> `clean_pass` short-circuits in `$0` code while flagged drafts invoke `GPT-6-Luna` (`Low` effort) for criterion critiques -> sandboxed JS (`$0`) computes deterministic rubric scores, policy route, and em-dash-free JSON.
+- **Graph 2 (`gr_2ee1f57cef888c9c`, `tracemend-repair-gate`)**: Sandboxed JS (`$0`) freezes the pinned pod allowlist -> `Jev` decision routes `surgical_patch` vs `deep_rewrite` -> `GPT-6-Luna` (`Low` effort) grounds broken claims strictly against pinned pods -> sandboxed JS (`$0`) enforces citation allowlists and packages DPO output.
+- **Outside-the-Graph Server Invariant (`enforceServerPodAllowlist`)**: After Graph 2 responds (and on the direct fallback path), TraceMend's server independently verifies every cited `podId` against live Reppo pod records and drops any invented ID before saving to `/vault`.
+- **Resilient Fallback (`src/lib/serv.ts`)**: If `SERV_GRAPH_ENABLED=0` or a graph call returns an error, TraceMend falls back to direct `gpt-6-luna` `/v1/chat/completions` (`serv_prompt_guard` with automatic zero-token refusal retry + `serv_shadow_agent` + strict JSON schema), preserves the `x-openserv-request-id`, and labels the fallback honestly in the trace inspector.
+- **Live Production Verification (`https://tracemend.vercel.app`)**: Verified HTTP `200` (`engine: "graph-sharding"`, zero fallback) on both `/api/eval` (Graph 1 run `b5658da5-066e-4bbc-bbd7-4dc16a31d53b`, `30/100` `BLOCKED`) and `/api/mend` (Graph 2 run `2ad318cf-ddb6-4b77-aa9f-ac622bbdd2db`, `98/100` `AUTO-SHIP`, `+68` lift, `ALLOWLIST VERIFIED`). Full verification log and smoke instructions live in [`docs/openserv-expansion-round.md`](docs/openserv-expansion-round.md).
 
 ### 2. Reppo DataNets & Evaluation Markets (`src/lib/reppo.ts`)
 - **Public Subnets**: `GET https://reppo.ai/api/v1/public/subnets?page=1&limit=30` fetches active DataNets (`19` live subnets) with automatic normalization and captured snapshot fallback if an upstream feed is unreachable.
@@ -94,40 +95,48 @@ TraceMend closes that loop across four linked routes powered by **two composed S
 tracemend/
 ├── src/
 │   ├── app/
-│   │   ├── icon.svg                 # Custom SVG favicon (optical reticle monogram)
-│   │   ├── layout.tsx               # Outfit, Rubik, JetBrains Mono fonts + shell chrome
-│   │   ├── page.tsx                 # Redirects / -> /mend
-│   │   ├── mend/page.tsx            # Stage 01-04 remediation workbench
-│   │   ├── datanets/page.tsx        # Reppo DataNet & pod provenance registry
-│   │   ├── vault/page.tsx           # DPO JSONL compiler & audit receipts
+│   │   ├── icon.svg                     # Custom SVG favicon (optical reticle monogram)
+│   │   ├── layout.tsx                   # Outfit, Rubik, JetBrains Mono fonts + shell chrome
+│   │   ├── page.tsx                     # Redirects / -> /mend
+│   │   ├── mend/page.tsx                # Stage 01-04 dual-graph remediation workbench
+│   │   ├── datanets/page.tsx            # Reppo DataNet & pod provenance registry
+│   │   ├── vault/page.tsx               # DPO JSONL compiler & dual-graph audit receipts
+│   │   ├── graphs/page.tsx              # Two-graph SERV Sharding architecture & receipts
 │   │   └── api/
-│   │       ├── datanets/route.ts    # Public Reppo DataNets proxy
-│   │       ├── pods/route.ts        # Public Reppo pods filter proxy
-│   │       ├── eval/route.ts        # Reppo eval dispatch & SERV Pre-Screen
-│   │       ├── eval/[id]/route.ts   # Reppo eval polling endpoint
-│   │       ├── mend/route.ts        # SERV Gpt 6 Luna grounded citation repair
-│   │       └── vault/route.ts       # DPO Vault GET/POST/DELETE persistence
+│   │       ├── datanets/route.ts        # Public Reppo DataNets proxy
+│   │       ├── pods/route.ts            # Public Reppo pods filter proxy
+│   │       ├── eval/route.ts            # Graph 1 audit triage (gr_2056f8418c2183f8) & Reppo eval
+│   │       ├── eval/[id]/route.ts       # Reppo eval polling endpoint
+│   │       ├── mend/route.ts            # Graph 2 repair gate (gr_2ee1f57cef888c9c) & pod allowlist
+│   │       ├── graphs/route.ts          # Non-secret Graph Sharding config & Console run receipts
+│   │       └── vault/route.ts           # DPO Vault GET/POST/DELETE persistence
 │   ├── components/
-│   │   ├── optical-header.tsx       # Caliper navigation header + live status chips
-│   │   ├── calibration-field.tsx    # Topographic phase-lock Canvas backdrop
-│   │   ├── consensus-constellation.tsx # Orbital score dial + 4-axis SVG radar
-│   │   ├── kintsugi-diff-scrub.tsx  # 0%-100% seam scrub, split proof & clause view
-│   │   ├── braid-trace-inspector.tsx # BRAID node trace & token/USD telemetry
-│   │   ├── protocol-footer.tsx      # Ft8 protocol telemetry strip with pause control
+│   │   ├── optical-header.tsx           # 4-route caliper navigation header + SERV V3 SHARDING chip
+│   │   ├── calibration-field.tsx        # Topographic phase-lock Canvas backdrop
+│   │   ├── consensus-constellation.tsx  # Orbital score dial + 4-axis SVG radar
+│   │   ├── kintsugi-diff-scrub.tsx      # 0%-100% seam scrub, split proof & clause view
+│   │   ├── braid-trace-inspector.tsx    # Dual-graph step trace, Console run IDs & allowlist badge
+│   │   ├── protocol-footer.tsx          # Telemetry strip with Graph 1/2 IDs & pause control
 │   │   ├── mend-workbench.tsx
 │   │   ├── datanets-workbench.tsx
-│   │   └── vault-workbench.tsx
+│   │   ├── vault-workbench.tsx
+│   │   └── graphs-workbench.tsx         # Interactive scenario tracer, conduit plate & receipts
 │   └── lib/
-│       ├── schemas.ts               # Zod contracts, score/route helpers, DPO compiler
-│       ├── specimens.ts             # Captured Reppo DataNet, pod & eval baselines
-│       ├── reppo.ts                 # Reppo API normalizers & HTTP clients
-│       ├── serv.ts                  # SERV Reasoning Gpt 6 Luna client & prompt builder
-│       ├── vault-store.ts           # Server /tmp JSON store with atomic writes
-│       └── client-vault.ts          # Browser localStorage mirror for pinned pods & runs
-├── tests/unit/                      # Vitest unit tests (schemas, vault, API clients)
-├── docs/screenshots/                # Real Playwright captures across desktop & mobile
-├── DESIGN.md                        # Approved mineral rag paper visual specification
-└── .env.example                     # Server-side environment template
+│       ├── schemas.ts                   # Zod contracts, graph metadata, DPO compiler
+│       ├── specimens.ts                 # Captured Reppo DataNet, pod & eval baselines
+│       ├── reppo.ts                     # Reppo API normalizers & HTTP clients
+│       ├── serv-graph.ts                # OpenServ /v1/responses Graph 1/2 client & allowlist verifier
+│       ├── serv.ts                      # Direct GPT-6-Luna fallback client & guard refusal retry
+│       ├── vault-store.ts               # Server /tmp JSON store with atomic writes
+│       └── client-vault.ts              # Browser localStorage mirror for pinned pods & runs
+├── scripts/
+│   └── smoke-graphs.mjs                 # Non-secret live Graph 1 + Graph 2 smoke verifier
+├── tests/unit/                          # 4 Vitest suites, 21 tests (schemas, vault, serv, serv-graph)
+├── docs/
+│   ├── openserv-expansion-round.md      # Expansion Round architecture & live HTTP 200 run log
+│   └── screenshots/                     # Real Playwright captures across desktop & mobile
+├── DESIGN.md                            # Approved mineral rag paper visual specification
+└── .env.example                         # Server-side environment template
 ```
 
 ---
@@ -135,7 +144,7 @@ tracemend/
 ## Local Development Setup
 
 ### Prerequisites
-- Node.js `20+` (verified on Node `24.22.2`)
+- Node.js `20+` (verified on Node `22+`)
 - `SERV_API_KEY` from OpenServ
 - `REPPO_API_KEY` from Reppo
 
@@ -162,7 +171,7 @@ SERV_GRAPH_REPAIR_ID=gr_2ee1f57cef888c9c
 ### Run Locally & Verify
 
 ```bash
-# Run unit tests (Vitest)
+# Run unit tests (Vitest: 4 suites, 21 tests)
 npm test
 
 # Type-check & lint
