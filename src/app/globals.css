@@ -262,6 +262,21 @@ p,
   animation: type-unmask 520ms var(--ease-caliper) both;
 }
 
+@keyframes conduit-trace {
+  from {
+    stroke-dashoffset: 720;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.conduit-trace-line {
+  stroke-dasharray: 720;
+  stroke-dashoffset: 0;
+  animation: conduit-trace 520ms var(--ease-caliper) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -275,5 +290,10 @@ p,
   .ticker-track {
     animation: none !important;
     transform: none !important;
+  }
+
+  .conduit-trace-line {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
   }
 }
